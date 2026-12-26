@@ -79,7 +79,7 @@
   [data-thema="games"] .tegel { border-width: 4px; box-shadow: 0 0 0 4px #c9c5b8, 0 0 0 8px #1f2a1c; margin: 8px; }
   [data-thema="games"] .tegel-oranje { border-color: #1f2a1c; box-shadow: 0 0 0 4px #ff5470, 0 0 0 8px #1f2a1c; }
   [data-thema="games"] :is(h1, h2) { letter-spacing: -0.04em; font-size-adjust: 0.52; line-height: 1.15; }
-  @media (max-width: 480px) { [data-thema="games"] h2 { font-size: min(1.25rem, 4.9vw); } }
+  @media (max-width: 480px) { [data-thema="games"] h2 { font-size: min(1.25rem, 4.4vw); } }
 
   /* Films & series: rood pluche, kaarten als toegangskaartjes met happen uit de zijkant. */
   [data-thema="film"] {

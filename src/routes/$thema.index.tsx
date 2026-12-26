@@ -131,7 +131,7 @@ function Lobby() {
       </header>
 
       <section className="tegel tegel-blauw" aria-labelledby="dag">
-        <h2 id="dag" className="mb-1 text-3xl">{info.dag}</h2>
+        <h2 id="dag" className="mb-1 text-2xl sm:text-3xl">{info.dag}</h2>
         <div className="my-3 overflow-hidden rounded bg-[color-mix(in_srgb,var(--color-background)_88%,var(--color-lijn))] p-2">
           <Voortgang uitslagen={[{ soort: 3 }, { soort: 1 }, { soort: 2 }]} nu={3} />
         </div>
@@ -141,7 +141,7 @@ function Lobby() {
         </Link>
       </section>
 
-      <div className="mt-4 flex items-center gap-4"><Ding stand="heet" className="w-14 shrink-0 sm:w-20" /><h2 className="text-3xl">Samen: geef {info.ding} door</h2></div>
+      <div className="mt-4 flex items-center gap-3 sm:gap-4"><Ding stand="heet" className="w-14 shrink-0 sm:w-20" /><h2 className="min-w-0 text-2xl sm:text-3xl">Samen: geef {info.ding} door</h2></div>
 
       <section className="tegel" aria-labelledby="uitleg">
         <h2 id="uitleg" className="mb-2 text-xl">
