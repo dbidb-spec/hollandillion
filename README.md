@@ -33,3 +33,8 @@ Kopieer `src/game`, `src/game-client`, `src/lib/party.functions.ts`, `src/lib/pa
 `src/lib/store.server.ts`, `src/routes/index.tsx`, `src/routes/kamer.$code.tsx` en de migratie.
 Behoud je eigen `__root.tsx`, `router.tsx`, `styles.css`, `vite.config.ts` en `components/ui`.
 De root moet een `QueryClientProvider` bevatten.
+
+## Het Dagtreksel
+De dagelijkse modus op `/dagtreksel`: zes vragen, voor iedereen dezelfde, nieuw om middernacht (Nederlandse tijd).
+Aantal vragen, tijd en punten staan in `src/game/constants.ts`. Voortgang en statistieken staan in de browser.
+Een vraag toevoegen of verwijderen verandert ook de vragen van vandaag; doe dat dus liefst laat op de avond.

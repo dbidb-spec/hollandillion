@@ -28,3 +28,12 @@ export function normalizeCode(raw: string): string | null {
   const s = raw.trim().toUpperCase();
   return /^[A-Z]{4}$/.test(s) ? s : null;
 }
+
+/** Het Dagtreksel */
+export const DAG_VRAGEN = 6;
+export const DAG_SECONDEN = 30;
+/** Punten per zeldzaamheid (gewoon, minder bekend, zeldzaam). */
+export const DAG_PUNTEN = { 1: 30, 2: 60, 3: 90 } as const;
+/** Extra punten bij een direct antwoord; loopt gelijk op met de klok af. */
+export const DAG_BONUS = 10;
+export const DAG_MAX = DAG_VRAGEN * (DAG_PUNTEN[3] + DAG_BONUS);

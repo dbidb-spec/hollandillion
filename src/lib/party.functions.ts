@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
-import { MAX_ANSWER_LENGTH, QUICK_PLAY_SIZES, normalizeCode, normalizeName, type QueueSize } from "@/game/constants";
+import { DAG_VRAGEN, MAX_ANSWER_LENGTH, QUICK_PLAY_SIZES, normalizeCode, normalizeName, type QueueSize } from "@/game/constants";
+import { controleer, voorbeelden, vraagVan, vandaag, geldigeReeks } from "@/game/dagtreksel";
 import * as party from "./party.server";
 
 // De browser is niet te vertrouwen: alles wordt hier opnieuw gecontroleerd.
@@ -48,3 +49,24 @@ export const sendAnswer = createServerFn({ method: "POST" })
     key: vKey(d.key), code: vCode(d.code), text: typeof d.text === "string" ? d.text.slice(0, MAX_ANSWER_LENGTH) : bad(),
   }))
   .handler(async ({ data }) => party.reply(data.key, data.code, data.text));
+
+const vDag = (d: { reeks: string; index: number }) => ({
+  reeks: typeof d.reeks === "string" && geldigeReeks(d.reeks) ? d.reeks : bad(),
+  index: Number.isInteger(d.index) && d.index >= 0 && d.index < DAG_VRAGEN ? d.index : bad(),
+});
+export const dagVandaag = createServerFn({ method: "GET" }).handler(async () => ({ datum: vandaag() }));
+
+export const dagVraag = createServerFn({ method: "POST" })
+  .validator(vDag)
+  .handler(async ({ data }) => ({ tekst: vraagVan(data.reeks, data.index).tekst }));
+
+export const dagAntwoord = createServerFn({ method: "POST" })
+  .validator((d: { reeks: string; index: number; tekst: string }) => ({
+    ...vDag(d), tekst: typeof d.tekst === "string" ? d.tekst.slice(0, MAX_ANSWER_LENGTH) : bad(),
+  }))
+  .handler(async ({ data }) => controleer(data.reeks, data.index, data.tekst));
+
+/** Pas opvragen als de vraag voorbij is. */
+export const dagVoorbeelden = createServerFn({ method: "POST" })
+  .validator(vDag)
+  .handler(async ({ data }) => voorbeelden(data.reeks, data.index));

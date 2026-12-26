@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
@@ -129,6 +129,18 @@ function Lobby() {
           met vrienden of stap in een openbare kamer. Wie als laatste overblijft, wint.
         </p>
       </header>
+
+      <section className="rounded-lg border-2 border-primary p-4" aria-labelledby="dag">
+        <h2 id="dag" className="mb-1 font-semibold">🍵 Het Dagtreksel</h2>
+        <p className="mb-3 text-sm text-muted-foreground">
+          In je eentje: elke dag zes vragen, voor iedereen dezelfde. Hoe zeldzamer je antwoord, hoe sterker je thee.
+        </p>
+        <Link to="/dagtreksel" className="inline-block rounded-md bg-primary px-4 py-2 font-medium text-primary-foreground hover:opacity-90">
+          Zet het treksel van vandaag
+        </Link>
+      </section>
+
+      <h2 className="text-xl font-bold">🫖 Samen spelen: geef de ketel door</h2>
 
       <section className="rounded-lg border p-4" aria-labelledby="uitleg">
         <h2 id="uitleg" className="mb-2 font-semibold">

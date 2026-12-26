@@ -10,11 +10,17 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as DagtrekselRouteImport } from './routes/dagtreksel'
 import { Route as KamerCodeRouteImport } from './routes/kamer.$code'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DagtrekselRoute = DagtrekselRouteImport.update({
+  id: '/dagtreksel',
+  path: '/dagtreksel',
   getParentRoute: () => rootRouteImport,
 } as any)
 const KamerCodeRoute = KamerCodeRouteImport.update({
@@ -25,27 +31,31 @@ const KamerCodeRoute = KamerCodeRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/dagtreksel': typeof DagtrekselRoute
   '/kamer/$code': typeof KamerCodeRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/dagtreksel': typeof DagtrekselRoute
   '/kamer/$code': typeof KamerCodeRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/dagtreksel': typeof DagtrekselRoute
   '/kamer/$code': typeof KamerCodeRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/kamer/$code'
+  fullPaths: '/' | '/dagtreksel' | '/kamer/$code'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/kamer/$code'
-  id: '__root__' | '/' | '/kamer/$code'
+  to: '/' | '/dagtreksel' | '/kamer/$code'
+  id: '__root__' | '/' | '/dagtreksel' | '/kamer/$code'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  DagtrekselRoute: typeof DagtrekselRoute
   KamerCodeRoute: typeof KamerCodeRoute
 }
 
@@ -56,6 +66,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/dagtreksel': {
+      id: '/dagtreksel'
+      path: '/dagtreksel'
+      fullPath: '/dagtreksel'
+      preLoaderRoute: typeof DagtrekselRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/kamer/$code': {
@@ -70,6 +87,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  DagtrekselRoute: DagtrekselRoute,
   KamerCodeRoute: KamerCodeRoute,
 }
 export const routeTree = rootRouteImport
