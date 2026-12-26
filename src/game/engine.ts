@@ -138,7 +138,7 @@ export function answer(r: Room, playerId: string, raw: string, now: number): Act
   if (p.points >= POINTS_PER_LIFE) {
     if (p.lives < MAX_LIVES) {
       p.lives++;
-      r.message += " en een extra hart!";
+      r.message += " en een extra biertje!";
     }
     p.points -= POINTS_PER_LIFE;
   }

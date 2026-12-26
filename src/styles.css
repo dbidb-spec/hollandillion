@@ -1,21 +1,53 @@
 @import "tailwindcss" source("./");
+@import "@fontsource-variable/figtree";
+@import "@fontsource/sansita-swashed/latin-700.css";
 
-/* Pas hier de kleuren aan. */
+/* Pas hier de kleuren aan: Delfts blauw met oranje. */
 @theme {
-  --color-background: #ffffff;
-  --color-foreground: #1c1917;
-  --color-primary: #b45309;
-  --color-primary-foreground: #ffffff;
-  --color-secondary: #f5f0e8;
-  --color-secondary-foreground: #1c1917;
-  --color-muted-foreground: #6b625a;
-  --color-destructive: #b91c1c;
-  --color-border: #ddd6cc;
+  --font-sans: "Figtree Variable", system-ui, sans-serif;
+  --font-krul: "Sansita Swashed", Georgia, serif;
+  --color-background: #fbfdff;
+  --color-foreground: #12265c;
+  --color-primary: #ff7a1a;
+  --color-primary-foreground: #12265c;
+  --color-secondary: #dfe8f8;
+  --color-secondary-foreground: #12265c;
+  --color-muted-foreground: #4a5b8c;
+  --color-destructive: #b3182a;
+  --color-border: #b3c6ec;
 }
 @layer base {
   * { border-color: var(--color-border); }
-  body { background: var(--color-background); color: var(--color-foreground); }
+  body {
+    color: var(--color-foreground);
+    /* Tegelwand: een voeg om de 72px met een hoekornament op elk kruispunt. */
+    background-color: #eef3fc;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' fill='none' stroke='%23cddaf2' stroke-width='1.5'%3E%3Cpath d='M0 0H72M0 0V72'/%3E%3Cpath d='M0 14Q10 10 14 0M72 14Q62 10 58 0M0 58Q10 62 14 72M72 58Q62 62 58 72'/%3E%3Cg fill='%23cddaf2' stroke='none'%3E%3Ccircle cx='15' cy='15' r='2'/%3E%3Ccircle cx='57' cy='15' r='2'/%3E%3Ccircle cx='15' cy='57' r='2'/%3E%3Ccircle cx='57' cy='57' r='2'/%3E%3C/g%3E%3C/svg%3E");
+  }
+  h1, h2 { font-family: var(--font-krul); text-wrap: balance; }
+  :focus-visible { outline: 3px solid #1d3f94; outline-offset: 2px; }
 }
-@keyframes pruttel { 50% { transform: rotate(4deg) translateY(-2px); } }
-.pruttel { display: inline-block; animation: pruttel 0.35s infinite; }
-@media (prefers-reduced-motion: reduce) { .pruttel { animation: none; } }
+@layer components {
+  /* Kaart als een Delftse tegel: dubbele blauwe rand. */
+  .tegel {
+    background: var(--color-background);
+    border: 2px solid #1d3f94;
+    border-radius: 6px;
+    box-shadow: inset 0 0 0 4px var(--color-background), inset 0 0 0 5px var(--color-border);
+    padding: 1.25rem;
+  }
+  .tegel-oranje { border-color: var(--color-primary); border-width: 3px; }
+  .tegel-blauw {
+    background: #1d3f94;
+    color: #fbfdff;
+    box-shadow: inset 0 0 0 4px #1d3f94, inset 0 0 0 5px #88a4dd;
+  }
+}
+
+@keyframes pruttel { 50% { transform: rotate(3deg) translateY(-3px); } }
+@keyframes stoom { 50% { opacity: 0.35; transform: translateY(-4px); } }
+@keyframes wieken { to { transform: rotate(360deg); } }
+.pruttel { animation: pruttel 0.35s infinite; }
+.stoom { animation: stoom 1.2s infinite; }
+.wieken { transform-origin: 50px 76px; animation: wieken 24s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .pruttel, .stoom, .wieken { animation: none; } }

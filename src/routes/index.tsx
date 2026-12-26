@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Gracht, Ketel, KoningLeeuw, Plein } from "@/components/nederland";
 import { Input } from "@/components/ui/input";
 import {
   MAX_NAME_LENGTH,
@@ -120,40 +121,40 @@ function Lobby() {
   const r = myRatingQuery.data?.ok ? myRatingQuery.data : null;
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-3xl flex-col gap-6 px-4 py-8">
-      <header className="space-y-1">
-        <h1 className="text-3xl font-bold tracking-tight">Ketelkoorts</h1>
-        <p className="text-muted-foreground">geef de ketel door · laat hem niet bij jou overkoken</p>
-        <p className="text-sm text-muted-foreground">
-          Het categoriespel voor meerdere spelers. Noem een antwoord en geef de ketel door voordat hij overkookt. Speel
-          met vrienden of stap in een openbare kamer. Wie als laatste overblijft, wint.
-        </p>
+    <Plein>
+      <header className="flex items-end gap-3 sm:gap-6">
+        <div className="min-w-0 flex-1 space-y-2 pb-2">
+          <h1 className="text-5xl leading-none sm:text-7xl">Ketelkoorts</h1>
+          <p className="text-lg font-semibold">Het vaderlandse categoriespel. Geef de ketel door voordat hij overkookt!</p>
+        </div>
+        <KoningLeeuw className="w-32 shrink-0 sm:w-48" />
       </header>
 
-      <section className="rounded-lg border-2 border-primary p-4" aria-labelledby="dag">
-        <h2 id="dag" className="mb-1 font-semibold">🍵 Het Dagtreksel</h2>
-        <p className="mb-3 text-sm text-muted-foreground">
-          In je eentje: elke dag zes vragen, voor iedereen dezelfde. Hoe zeldzamer je antwoord, hoe sterker je thee.
+      <section className="tegel tegel-blauw" aria-labelledby="dag">
+        <h2 id="dag" className="mb-1 text-3xl">Het Dagtreksel</h2>
+        <div className="my-3 overflow-hidden rounded bg-[#eef3fc] pt-3"><Gracht uitslagen={[{ soort: 3 }, { soort: 1 }, { soort: 2 }]} nu={3} /></div>
+        <p className="mb-3">
+          In je eentje: elke dag zes vragen, voor iedereen dezelfde. Hoe zeldzamer je antwoord, hoe meer lichtjes er aangaan op de gracht.
         </p>
-        <Link to="/dagtreksel" className="inline-block rounded-md bg-primary px-4 py-2 font-medium text-primary-foreground hover:opacity-90">
-          Zet het treksel van vandaag
+        <Link to="/dagtreksel" className="inline-block rounded-md bg-primary px-4 py-2 font-semibold text-primary-foreground hover:bg-[#ff9345]">
+          Speel de gracht van vandaag
         </Link>
       </section>
 
-      <h2 className="text-xl font-bold">🫖 Samen spelen: geef de ketel door</h2>
+      <div className="mt-4 flex items-center gap-4"><Ketel stand="pruttelt" className="w-20 shrink-0" /><h2 className="text-3xl">Samen de ketel doorgeven</h2></div>
 
-      <section className="rounded-lg border p-4" aria-labelledby="uitleg">
-        <h2 id="uitleg" className="mb-2 font-semibold">
+      <section className="tegel" aria-labelledby="uitleg">
+        <h2 id="uitleg" className="mb-2 text-xl">
           Zo speel je
         </h2>
         <ol className="list-decimal space-y-1 pl-5 text-sm">
-          <li>Beantwoord de vraag voordat de ketel bij jou overkookt.</li>
-          <li>Zeldzamere antwoorden brengen je dichter bij een extra hart.</li>
+          <li>Beantwoord de vraag voordat de ketel bij jou overkookt. Anders kost het je een biertje.</li>
+          <li>Zeldzamere antwoorden brengen je dichter bij een extra biertje.</li>
           <li>Een antwoord mag bij dezelfde vraag maar één keer gebruikt worden.</li>
         </ol>
       </section>
 
-      <section className="rounded-lg border p-4">
+      <section className="tegel">
         <label htmlFor="naam" className="mb-1 block font-semibold">
           Jouw naam
         </label>
@@ -190,8 +191,8 @@ function Lobby() {
         </p>
       )}
 
-      <section className="rounded-lg border p-4" aria-labelledby="nu-spelen">
-        <h2 id="nu-spelen" className="mb-2 font-semibold">
+      <section className="tegel" aria-labelledby="nu-spelen">
+        <h2 id="nu-spelen" className="mb-2 text-xl">
           Nu spelen
         </h2>
         <div role="radiogroup" aria-label="Tafelgrootte" className="mb-1 flex flex-wrap gap-2">
@@ -235,8 +236,8 @@ function Lobby() {
         </div>
       </section>
 
-      <section className="rounded-lg border p-4" aria-labelledby="hosten">
-        <h2 id="hosten" className="mb-2 font-semibold">
+      <section className="tegel" aria-labelledby="hosten">
+        <h2 id="hosten" className="mb-2 text-xl">
           Zelf hosten
         </h2>
         <div className="flex flex-wrap items-center gap-2">
@@ -255,8 +256,8 @@ function Lobby() {
         </p>
       </section>
 
-      <section className="rounded-lg border p-4" aria-labelledby="met-code">
-        <h2 id="met-code" className="mb-2 font-semibold">
+      <section className="tegel" aria-labelledby="met-code">
+        <h2 id="met-code" className="mb-2 text-xl">
           Meedoen met code
         </h2>
         <form
@@ -282,8 +283,8 @@ function Lobby() {
         <p className="mt-1 text-xs text-muted-foreground">kamercodes zijn 4 letters</p>
       </section>
 
-      <section className="rounded-lg border p-4" aria-labelledby="openbaar">
-        <h2 id="openbaar" className="mb-2 font-semibold">
+      <section className="tegel" aria-labelledby="openbaar">
+        <h2 id="openbaar" className="mb-2 text-xl">
           Openbare kamers{" "}
           {rooms.data?.ok && rooms.data.rooms.length > 0 && (
             <span className="text-sm font-normal text-muted-foreground">· {rooms.data.rooms.length}</span>
@@ -324,6 +325,6 @@ function Lobby() {
           </ul>
         )}
       </section>
-    </main>
+    </Plein>
   );
 }

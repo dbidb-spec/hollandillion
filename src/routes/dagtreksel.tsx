@@ -2,6 +2,7 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
+import { Gracht, Plein } from "@/components/nederland";
 import { Input } from "@/components/ui/input";
 import { DAG_BONUS, DAG_MAX, DAG_PUNTEN, DAG_SECONDEN, DAG_VRAGEN, MAX_ANSWER_LENGTH } from "@/game/constants";
 import { LEEG, bewaarSpel, leesSpel, leesStand, telMee, totaal, type Spel, type Stand, type Uitslag } from "@/game-client/dagopslag";
@@ -12,18 +13,18 @@ export const Route = createFileRoute("/dagtreksel")({
   head: () => ({
     meta: [
       { title: "Het Dagtreksel · Ketelkoorts" },
-      { name: "description", content: "Elke dag zes Nederlandse vragen. Hoe zeldzamer je antwoord, hoe sterker je thee." },
+      { name: "description", content: "Elke dag zes Nederlandse vragen. Hoe zeldzamer je antwoord, hoe meer lichtjes op de gracht." },
     ],
   }),
   component: Dagtreksel,
 });
 
 const SOORT = {
-  1: { naam: "Slap bakkie", teken: "🟡" },
-  2: { naam: "Stevig bakkie", teken: "🟠" },
-  3: { naam: "Sterk spul", teken: "🟤" },
+  1: { naam: "Doe maar gewoon", teken: "🟡" },
+  2: { naam: "Lekker bezig", teken: "🟠" },
+  3: { naam: "Koninklijk", teken: "👑" },
 } as const;
-const EINDE: [number, string][] = [[500, "Meester van de theepot"], [400, "Gitzwart gezet"], [280, "Goed doorgetrokken"], [150, "Een nette kop thee"], [0, "Vooral heet water"]];
+const EINDE: [number, string][] = [[500, "Oranje boven!"], [400, "Een lintje waard"], [280, "Lekker gewerkt"], [150, "Doe maar gewoon"], [0, "Helaas pindakaas"]];
 
 function Dagtreksel() {
   const haalDatum = useServerFn(dagVandaag);
@@ -152,28 +153,30 @@ function Dagtreksel() {
 
   const laatste = index > 0 ? spel!.uitslagen[index - 1] : null;
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-xl flex-col gap-4 px-4 py-8">
+    <Plein breed="max-w-xl">
       <header className="flex items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold">🍵 {oefenen ? "Oefentreksel" : "Het Dagtreksel"}</h1>
+        <h1 className="text-4xl">{oefenen ? "Oefentreksel" : "Het Dagtreksel"}</h1>
         <Link to="/" className="text-sm underline">Lobby</Link>
       </header>
 
-      {!spel && <p>{fout ?? "Water opzetten…"} {fout && <Button size="sm" onClick={laad}>Opnieuw</Button>}</p>}
+      {!spel && <p>{fout ?? "Even de gracht oversteken…"} {fout && <Button size="sm" onClick={laad}>Opnieuw</Button>}</p>}
+
+      {spel && <div className="-mb-2"><Gracht uitslagen={spel.uitslagen} nu={klaar ? null : index} /></div>}
 
       {spel && !loopt && index === 0 && (
-        <section className="space-y-3 rounded-lg border p-4">
+        <section className="tegel space-y-3">
           <ul className="list-disc space-y-1 pl-5 text-sm">
             <li>Zes vragen, {DAG_SECONDEN} seconden per vraag. Iedereen krijgt vandaag dezelfde.</li>
             <li>Een fout antwoord kost alleen tijd: probeer het gewoon opnieuw.</li>
             <li>{([1, 2, 3] as const).map((s) => `${SOORT[s].teken} ${SOORT[s].naam} ${DAG_PUNTEN[s]}`).join(" · ")}</li>
-            <li>Snel zijn levert tot {DAG_BONUS} punten heetwaterbonus op.</li>
+            <li>Snel zijn levert tot {DAG_BONUS} bonuspunten op.</li>
           </ul>
           <Button disabled={bezig} onClick={() => volgende(spel)}>Begin</Button>
         </section>
       )}
 
       {spel && loopt && (
-        <section className="space-y-3 rounded-lg border-2 border-primary p-4">
+        <section className="tegel tegel-oranje space-y-3">
           <p className="flex justify-between text-sm text-muted-foreground">
             <span>Vraag {index + 1} van {DAG_VRAGEN}</span>
             <span data-testid="klok">{Math.ceil(rest / 1000)} s</span>
@@ -181,41 +184,41 @@ function Dagtreksel() {
           <div className="h-2 overflow-hidden rounded bg-secondary" aria-hidden>
             <div className="h-full bg-primary" style={{ width: `${Math.min(100, rest / (DAG_SECONDEN * 10))}%` }} />
           </div>
-          <h2 className="text-2xl font-bold">{vraag}</h2>
+          <h2 className="text-3xl">{vraag}</h2>
           <form onSubmit={antwoord} className="flex gap-2">
             <Input
               ref={invoer} aria-label="Jouw antwoord" value={tekst} maxLength={MAX_ANSWER_LENGTH} autoComplete="off"
               autoCorrect="off" spellCheck={false} enterKeyHint="send" placeholder="Iets wat niet iedereen noemt…"
               onChange={(e) => setTekst(e.target.value)}
             />
-            <Button type="submit" disabled={bezig}>Schenk in</Button>
+            <Button type="submit" disabled={bezig}>Antwoord</Button>
           </form>
           <Button variant="outline" size="sm" disabled={bezig} onClick={() => rondAf(null)}>Overslaan</Button>
         </section>
       )}
 
       {spel && !loopt && index > 0 && (
-        <section className="space-y-2 rounded-lg border p-4" aria-live="polite">
+        <section className="tegel space-y-2" aria-live="polite">
           {laatste ? (
             <p className="text-lg"><b>{laatste.label}</b> · {SOORT[laatste.soort].teken} {SOORT[laatste.soort].naam} · +{laatste.punten}</p>
           ) : (
             <p className="text-lg">⚪ Geen antwoord · 0 punten</p>
           )}
-          {tips.length > 0 && <p className="text-sm text-muted-foreground">Sterk spul was bijvoorbeeld: {tips.join(", ")}</p>}
+          {tips.length > 0 && <p className="text-sm text-muted-foreground">Koninklijk was bijvoorbeeld: {tips.join(", ")}</p>}
           {!klaar && <Button disabled={bezig} onClick={() => volgende(spel)}>Volgende vraag</Button>}
         </section>
       )}
 
       {spel && klaar && (
-        <section className="space-y-3 rounded-lg border-2 border-primary p-4 text-center">
-          <p className="text-4xl font-bold" data-testid="score">{punten}<span className="text-lg text-muted-foreground"> / {DAG_MAX}</span></p>
+        <section className="tegel tegel-oranje space-y-3 text-center">
+          <p className="font-krul text-6xl" data-testid="score">{punten}<span className="text-lg text-muted-foreground"> / {DAG_MAX}</span></p>
           <p className="font-semibold">{EINDE.find(([n]) => punten >= n)![1]}</p>
           {!oefenen && (
             <>
               <p className="text-sm text-muted-foreground">
                 {stand.gespeeld}× gespeeld · {stand.reeks} {stand.reeks === 1 ? "dag" : "dagen"} op rij · beste {stand.beste}
               </p>
-              <p className="text-sm text-muted-foreground">Om middernacht staat er een nieuw treksel klaar.</p>
+              <p className="text-sm text-muted-foreground">Om middernacht staat er een nieuwe gracht klaar.</p>
               <Button onClick={deel}>{gedeeld ? "Gekopieerd!" : "Deel je uitslag"}</Button>{" "}
             </>
           )}
@@ -227,8 +230,8 @@ function Dagtreksel() {
       {spel && fout && <p role="alert" className="rounded-md border border-destructive px-3 py-2 text-sm text-destructive">{fout}</p>}
 
       {spel && index > 0 && (
-        <section className="rounded-lg border p-4">
-          <h2 className="mb-2 font-semibold">Jouw bakkies · {punten} punten</h2>
+        <section className="tegel">
+          <h2 className="mb-2 text-xl">Jouw antwoorden · {punten} punten</h2>
           <ol className="list-decimal pl-6 text-sm">
             {spel.uitslagen.map((u, i) => (
               <li key={i}>{u ? `${SOORT[u.soort].teken} ${u.label} · ${u.punten}` : "⚪ geen antwoord · 0"}</li>
@@ -236,6 +239,6 @@ function Dagtreksel() {
           </ol>
         </section>
       )}
-    </main>
+    </Plein>
   );
 }
