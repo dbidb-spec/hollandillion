@@ -1,9 +1,6 @@
-/**
- * Alle vragen. Antwoorden staan in drie groepen: gewoon (1 punt), minder bekend (2), zeldzaam (3).
- * Scheid antwoorden met een komma; met "=" geef je andere schrijfwijzen op.
- */
-export type Vraag = { id: string; tekst: string; antwoorden: [string, string, string] };
+import type { Vraag } from "./vraagtype";
 
+/** Vragen voor de wereld Nederland (algemeen). Uitleg over de opmaak: vraagtype.ts. */
 export const VRAGEN: Vraag[] = [
   { id: "provincies", tekst: "Noem een Nederlandse provincie", antwoorden: [
     "Noord-Holland, Zuid-Holland, Utrecht, Limburg, Friesland=Fryslân", "Groningen, Zeeland, Gelderland, Noord-Brabant=Brabant", "Drenthe, Overijssel, Flevoland"] },

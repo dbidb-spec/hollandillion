@@ -1,6 +1,7 @@
 /** Koppelt verzoeken aan de spelregels. Elke wijziging is lezen, rekenen, bewaren; bij een botsing opnieuw. */
 import { QUICK_PLAY_TABLES, POINTS_PER_LIFE, type QueueSize } from "@/game/constants";
 import { getVraag } from "@/game/antwoorden";
+import type { Thema } from "@/game/themas";
 import * as E from "@/game/engine";
 import { getStore, type Result } from "./store.server";
 
@@ -60,8 +61,8 @@ const enter = (code: string, key: string, name: string, rating: number) =>
     return res.ok ? { ok: true as const, code } : res;
   });
 
-export async function create(key: string, name: string, isPrivate: boolean) {
-  const r = await openRoom({ isPrivate }, key, name, (await ratingOf(key)).rating);
+export async function create(key: string, name: string, thema: Thema, isPrivate: boolean) {
+  const r = await openRoom({ thema, isPrivate }, key, name, (await ratingOf(key)).rating);
   return { ok: true as const, code: r.code };
 }
 export const join = async (key: string, name: string, code: string) => enter(code, key, name, (await ratingOf(key)).rating);
@@ -73,7 +74,7 @@ async function current() {
   return rooms.filter((r) => r.players.some((p) => !p.bot && !p.left));
 }
 
-export async function quick(key: string, name: string, size: QueueSize, rated: boolean) {
+export async function quick(key: string, name: string, thema: Thema, size: QueueSize, rated: boolean) {
   const mine = (await ratingOf(key)).rating;
   const gap = (r: E.Room) => {
     const s = E.seated(r);
@@ -81,7 +82,7 @@ export async function quick(key: string, name: string, size: QueueSize, rated: b
   };
   const find = async () =>
     (await current())
-      .filter((x) => x.queue === size && x.rated === rated && x.phase === "lobby")
+      .filter((x) => x.thema === thema && x.queue === size && x.rated === rated && x.phase === "lobby")
       .filter((x) => E.seated(x).length < QUICK_PLAY_TABLES[size].max || member(x, key))
       // Hoe langer een tafel wacht, hoe groter het ratingverschil mag zijn.
       .filter((x) => !rated || gap(x) <= 200 + (Date.now() - x.createdAt) / 100)
@@ -99,7 +100,7 @@ export async function quick(key: string, name: string, size: QueueSize, rated: b
   };
   const found = await tryEnter(await find());
   if (found) return found;
-  const own = await openRoom({ queue: size, rated }, key, name, mine);
+  const own = await openRoom({ thema, queue: size, rated }, key, name, mine);
   // Openden twee spelers tegelijk een tafel, dan verhuist de jongste naar de oudste.
   const older = (await find()).filter(
     (x) => x.code !== own.code && (x.createdAt < own.createdAt || (x.createdAt === own.createdAt && x.code < own.code)),
@@ -115,7 +116,7 @@ export async function list() {
     // Wachtende gewaardeerde tafels niet tonen, anders omzeil je de koppeling op rating.
     .filter((r) => !(r.rated && r.phase === "lobby"))
     .map((r) => ({
-      code: r.code, host: r.players.find((p) => p.id === r.hostId)?.name ?? "", players: E.seated(r).length,
+      code: r.code, thema: r.thema, host: r.players.find((p) => p.id === r.hostId)?.name ?? "", players: E.seated(r).length,
       maxPlayers: r.maxPlayers, phase: r.phase, queue: r.queue, rated: r.rated,
     }));
 }
@@ -133,7 +134,7 @@ export async function view(key: string, code: string) {
   const me = member(r, key);
   const q = r.questionId ? getVraag(r.questionId) : null;
   return {
-    ok: true as const, code: r.code, phase: r.phase, isPrivate: r.isPrivate, queue: r.queue, rated: r.rated,
+    ok: true as const, code: r.code, thema: r.thema, phase: r.phase, isPrivate: r.isPrivate, queue: r.queue, rated: r.rated,
     maxPlayers: r.maxPlayers, hostId: r.hostId, meId: me?.id ?? null, round: r.round, message: r.message,
     holderId: r.holderId, winnerId: r.winnerId, ranking: r.phase === "finished" ? E.ranking(r) : [],
     startsIn: r.startAt ? Math.max(0, Math.ceil((r.startAt - Date.now()) / 1000)) : null,

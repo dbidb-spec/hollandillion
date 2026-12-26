@@ -11,6 +11,8 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as DagtrekselRouteImport } from './routes/dagtreksel'
+import { Route as ThemaIndexRouteImport } from './routes/$thema.index'
+import { Route as ThemaDagRouteImport } from './routes/$thema.dag'
 import { Route as KamerCodeRouteImport } from './routes/kamer.$code'
 
 const IndexRoute = IndexRouteImport.update({
@@ -23,6 +25,16 @@ const DagtrekselRoute = DagtrekselRouteImport.update({
   path: '/dagtreksel',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ThemaIndexRoute = ThemaIndexRouteImport.update({
+  id: '/$thema/',
+  path: '/$thema/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ThemaDagRoute = ThemaDagRouteImport.update({
+  id: '/$thema/dag',
+  path: '/$thema/dag',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const KamerCodeRoute = KamerCodeRouteImport.update({
   id: '/kamer/$code',
   path: '/kamer/$code',
@@ -32,31 +44,45 @@ const KamerCodeRoute = KamerCodeRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/dagtreksel': typeof DagtrekselRoute
+  '/$thema/dag': typeof ThemaDagRoute
   '/kamer/$code': typeof KamerCodeRoute
+  '/$thema/': typeof ThemaIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/dagtreksel': typeof DagtrekselRoute
+  '/$thema/dag': typeof ThemaDagRoute
   '/kamer/$code': typeof KamerCodeRoute
+  '/$thema': typeof ThemaIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/dagtreksel': typeof DagtrekselRoute
+  '/$thema/dag': typeof ThemaDagRoute
   '/kamer/$code': typeof KamerCodeRoute
+  '/$thema/': typeof ThemaIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/dagtreksel' | '/kamer/$code'
+  fullPaths: '/' | '/dagtreksel' | '/$thema/dag' | '/kamer/$code' | '/$thema/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/dagtreksel' | '/kamer/$code'
-  id: '__root__' | '/' | '/dagtreksel' | '/kamer/$code'
+  to: '/' | '/dagtreksel' | '/$thema/dag' | '/kamer/$code' | '/$thema'
+  id:
+    | '__root__'
+    | '/'
+    | '/dagtreksel'
+    | '/$thema/dag'
+    | '/kamer/$code'
+    | '/$thema/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   DagtrekselRoute: typeof DagtrekselRoute
+  ThemaDagRoute: typeof ThemaDagRoute
   KamerCodeRoute: typeof KamerCodeRoute
+  ThemaIndexRoute: typeof ThemaIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -75,6 +101,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DagtrekselRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/$thema/': {
+      id: '/$thema/'
+      path: '/$thema'
+      fullPath: '/$thema/'
+      preLoaderRoute: typeof ThemaIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/$thema/dag': {
+      id: '/$thema/dag'
+      path: '/$thema/dag'
+      fullPath: '/$thema/dag'
+      preLoaderRoute: typeof ThemaDagRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/kamer/$code': {
       id: '/kamer/$code'
       path: '/kamer/$code'
@@ -88,7 +128,9 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   DagtrekselRoute: DagtrekselRoute,
+  ThemaDagRoute: ThemaDagRoute,
   KamerCodeRoute: KamerCodeRoute,
+  ThemaIndexRoute: ThemaIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

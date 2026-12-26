@@ -15,7 +15,8 @@ Nederlands categoriespel voor meerdere spelers: geef de ketel door voordat hij o
     npm test           # spelregels
     npm run build && npm start
 
-- `src/game/vragen.ts`: vragen en antwoorden
+- `src/game/vragen*.ts`: vragen en antwoorden per wereld (uitleg over de opmaak: `src/game/vraagtype.ts`)
+- `src/game/themas.ts`: teksten per wereld; tekeningen in `src/components/`, kleuren in `src/styles.css`
 - `src/game/constants.ts`: harten, punten, tafelgroottes
 - `src/game/engine.ts`: spelregels
 - `src/routes/` en `src/styles.css`: pagina's en kleuren
@@ -35,6 +36,6 @@ Behoud je eigen `__root.tsx`, `router.tsx`, `styles.css`, `vite.config.ts` en `c
 De root moet een `QueryClientProvider` bevatten.
 
 ## Het Dagtreksel
-De dagelijkse modus op `/dagtreksel`: zes vragen, voor iedereen dezelfde, nieuw om middernacht (Nederlandse tijd).
+De dagelijkse modus per wereld (`/nederland/dag`, `/games/dag`, `/film/dag`, `/muziek/dag`): zes vragen, voor iedereen dezelfde, nieuw om middernacht (Nederlandse tijd).
 Aantal vragen, tijd en punten staan in `src/game/constants.ts`. Voortgang en statistieken staan in de browser.
 Een vraag toevoegen of verwijderen verandert ook de vragen van vandaag; doe dat dus liefst laat op de avond.

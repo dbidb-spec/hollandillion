@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { getVraag, plat, vraagIds, zoekAntwoord } from "./antwoorden";
+import { getVraag, plat, alleVraagIds, zoekAntwoord } from "./antwoorden";
 import * as E from "./engine";
 
 function kamer(n: number) {
-  const r = E.newRoom("ABCD", 0, {});
+  const r = E.newRoom("ABCD", 0, { thema: "games" });
   for (let i = 0; i < n; i++) E.addPlayer(r, { key: `k${i}`, name: `S${i}`, rating: 1000 }, 0);
   E.start(r, 0);
   return r;
@@ -12,9 +12,9 @@ const seen = (r: E.Room, now: number) => r.players.forEach((p) => (p.lastSeen = 
 
 describe("antwoorden", () => {
   it("elk antwoord vindt zichzelf", () => {
-    for (const id of vraagIds)
+    for (const id of alleVraagIds)
       for (const a of getVraag(id).lijst) {
-        expect(a.vormen.every(Boolean)).toBe(true);
+        expect(a.vormen.length, `${id}: ${a.label}`).toBeGreaterThan(0);
         expect(zoekAntwoord(id, a.label)?.label, `${id}: ${a.label}`).toBe(a.label);
       }
   });
@@ -24,6 +24,10 @@ describe("antwoorden", () => {
     expect(zoekAntwoord("europa", "Duitslnad")?.label).toBe("Duitsland");
     expect(zoekAntwoord("groente", "de wortel")?.label).toBe("wortel");
     expect(zoekAntwoord("europa", "Japan")).toBeNull();
+    expect(zoekAntwoord("film", "Schindlers lisst")?.label).toBe("Schindler's List");
+    expect(zoekAntwoord("film", "beatles")).toBeNull();
+    expect(zoekAntwoord("artiest", "beatles")?.label).toBe("The Beatles");
+    expect(zoekAntwoord("console", "playstation 6")).toBeNull();
   });
 });
 
@@ -71,7 +75,7 @@ describe("spel", () => {
   });
   it("potten met alleen bots lopen altijd af", () => {
     for (let k = 0; k < 20; k++) {
-      const r = E.newRoom("ABCD", 0, {});
+      const r = E.newRoom("ABCD", 0, { thema: "games" });
       for (let i = 0; i < 6; i++) E.addBot(r, 0);
       E.start(r, 0);
       let now = 0;

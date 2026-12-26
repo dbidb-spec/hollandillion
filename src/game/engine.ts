@@ -3,6 +3,7 @@
  * tick() haalt een kamer bij tot `now`, dus er is geen achtergrondproces nodig.
  */
 import { MAX_LIVES, MAX_PLAYERS, MIN_PLAYERS, POINTS_PER_LIFE, QUICK_PLAY_TABLES, START_LIVES, type QueueSize } from "./constants";
+import { THEMA, type Thema } from "./themas";
 import { getVraag, vraagIds, zoekAntwoord } from "./antwoorden";
 
 export type Player = {
@@ -11,7 +12,7 @@ export type Player = {
 };
 export type Phase = "lobby" | "playing" | "pause" | "finished";
 export type Room = {
-  code: string; isPrivate: boolean; queue: QueueSize | null; rated: boolean; maxPlayers: number;
+  code: string; thema: Thema; isPrivate: boolean; queue: QueueSize | null; rated: boolean; maxPlayers: number;
   createdAt: number; hostId: string; nextId: number; phase: Phase; players: Player[];
   startAt: number | null; round: number; questionId: string | null; usedQuestions: string[];
   usedAnswers: { id: number; by: string }[]; holderId: string | null; boilAt: number; passes: number;
@@ -28,9 +29,9 @@ const pick = <T,>(xs: T[]) => xs[Math.floor(Math.random() * xs.length)];
 const fail = (error: string): ActionResult => ({ ok: false, error });
 const BOTNAMEN = ["Bot Theo", "Bot Kaatje", "Bot Sjors", "Bot Miep", "Bot Joop", "Bot Truus", "Bot Henk", "Bot Bep", "Bot Kees", "Bot Ria"];
 
-export function newRoom(code: string, now: number, o: { isPrivate?: boolean; queue?: QueueSize; rated?: boolean }): Room {
+export function newRoom(code: string, now: number, o: { thema: Thema; isPrivate?: boolean; queue?: QueueSize; rated?: boolean }): Room {
   return {
-    code, isPrivate: !!o.isPrivate, queue: o.queue ?? null, rated: !!o.rated,
+    code, thema: o.thema, isPrivate: !!o.isPrivate, queue: o.queue ?? null, rated: !!o.rated,
     maxPlayers: o.queue ? QUICK_PLAY_TABLES[o.queue].max : MAX_PLAYERS,
     createdAt: now, hostId: "", nextId: 1, phase: "lobby", players: [], startAt: null, round: 0, questionId: null,
     usedQuestions: [], usedAnswers: [], holderId: null, boilAt: 0, passes: 0, botAt: 0, pauseUntil: 0,
@@ -105,8 +106,9 @@ export function start(r: Room, now: number): ActionResult {
 }
 
 function newRound(r: Room, holder: Player, now: number) {
-  if (r.usedQuestions.length >= vraagIds.length) r.usedQuestions = [];
-  const id = pick(vraagIds.filter((v) => !r.usedQuestions.includes(v)));
+  const ids = vraagIds(r.thema);
+  if (r.usedQuestions.length >= ids.length) r.usedQuestions = [];
+  const id = pick(ids.filter((v) => !r.usedQuestions.includes(v)));
   r.usedQuestions.push(id);
   r.questionId = id;
   r.usedAnswers = [];
@@ -138,7 +140,7 @@ export function answer(r: Room, playerId: string, raw: string, now: number): Act
   if (p.points >= POINTS_PER_LIFE) {
     if (p.lives < MAX_LIVES) {
       p.lives++;
-      r.message += " en een extra biertje!";
+      r.message += ` en een extra ${THEMA[r.thema].leven}!`;
     }
     p.points -= POINTS_PER_LIFE;
   }
@@ -154,7 +156,7 @@ export function answer(r: Room, playerId: string, raw: string, now: number): Act
 function boil(r: Room, now: number) {
   const p = r.players.find((x) => x.id === r.holderId)!;
   p.lives--;
-  r.message = `De ketel kookte over bij ${p.name}!`;
+  r.message = `${THEMA[r.thema].mis} ${p.name}!`;
   if (p.lives <= 0) {
     r.out.push(p.id);
     r.message += " Die ligt eruit.";

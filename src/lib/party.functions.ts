@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { DAG_VRAGEN, MAX_ANSWER_LENGTH, QUICK_PLAY_SIZES, normalizeCode, normalizeName, type QueueSize } from "@/game/constants";
 import { controleer, voorbeelden, vraagVan, vandaag, geldigeReeks } from "@/game/dagtreksel";
+import { isThema, type Thema } from "@/game/themas";
 import * as party from "./party.server";
 
 // De browser is niet te vertrouwen: alles wordt hier opnieuw gecontroleerd.
@@ -11,6 +12,7 @@ const vKey = (k: unknown) => (typeof k === "string" && /^[a-f0-9]{32}$/.test(k) 
 const vName = (n: unknown) => (typeof n === "string" && normalizeName(n)) || bad();
 const vCode = (c: unknown) => (typeof c === "string" && normalizeCode(c)) || bad();
 const vSize = (s: unknown) => (QUICK_PLAY_SIZES.includes(s as QueueSize) ? (s as QueueSize) : bad());
+const vThema = (t: unknown) => (isThema(t) ? t : bad());
 const ACTIONS: party.RoomAction[] = ["start", "bot", "kick", "again", "leave"];
 
 export const listRooms = createServerFn({ method: "GET" }).handler(async () => ({ ok: true as const, rooms: await party.list() }));
@@ -20,18 +22,18 @@ export const myRating = createServerFn({ method: "POST" })
   .handler(async ({ data }) => ({ ok: true as const, ...(await party.ratingOf(data.key)) }));
 
 export const createRoom = createServerFn({ method: "POST" })
-  .validator((d: { key: string; name: string; isPrivate: boolean }) => ({ key: vKey(d.key), name: vName(d.name), isPrivate: d.isPrivate === true }))
-  .handler(async ({ data }) => party.create(data.key, data.name, data.isPrivate));
+  .validator((d: { key: string; name: string; thema: Thema; isPrivate: boolean }) => ({ thema: vThema(d.thema), key: vKey(d.key), name: vName(d.name), isPrivate: d.isPrivate === true }))
+  .handler(async ({ data }) => party.create(data.key, data.name, data.thema, data.isPrivate));
 
 export const joinRoom = createServerFn({ method: "POST" })
   .validator((d: { key: string; name: string; code: string }) => ({ key: vKey(d.key), name: vName(d.name), code: vCode(d.code) }))
   .handler(async ({ data }) => party.join(data.key, data.name, data.code));
 
 export const quickPlay = createServerFn({ method: "POST" })
-  .validator((d: { key: string; name: string; size: QueueSize; rated: boolean }) => ({
-    key: vKey(d.key), name: vName(d.name), size: vSize(d.size), rated: d.rated === true,
+  .validator((d: { key: string; name: string; thema: Thema; size: QueueSize; rated: boolean }) => ({
+    key: vKey(d.key), name: vName(d.name), thema: vThema(d.thema), size: vSize(d.size), rated: d.rated === true,
   }))
-  .handler(async ({ data }) => party.quick(data.key, data.name, data.size, data.rated));
+  .handler(async ({ data }) => party.quick(data.key, data.name, data.thema, data.size, data.rated));
 
 export const roomState = createServerFn({ method: "POST" })
   .validator((d: { key: string; code: string }) => ({ key: vKey(d.key), code: vCode(d.code) }))

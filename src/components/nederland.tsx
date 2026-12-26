@@ -1,5 +1,6 @@
 /** Alle tekeningen van Ketelkoorts: Delfts blauw met oranje. Zelf getekend in SVG. */
 import type { ReactNode } from "react";
+import type { Stand, Uitslagen } from "./werelden";
 
 const BLAUW = "#1d3f94";
 const DIEP = "#12265c";
@@ -60,7 +61,7 @@ const HOOGTES = [120, 134, 112, 128, 116, 126];
 const KLEUREN = ["#5f82cc", LICHT, "#88a4dd", BLAUW, "#b3c6ec", "#4669b9"];
 
 /** Zes panden voor Het Dagtreksel: hoe zeldzamer het antwoord, hoe meer ramen branden. */
-export function Gracht({ uitslagen, nu }: { uitslagen: ({ soort: 1 | 2 | 3 } | null)[]; nu: number | null }) {
+export function Gracht({ uitslagen, nu }: { uitslagen: Uitslagen; nu: number | null }) {
   const goed = uitslagen.filter(Boolean).length;
   return (
     <svg viewBox="0 0 400 200" className="block w-full" role="img" aria-label={`Gracht: ${goed} van 6 panden verlicht`}>
@@ -106,7 +107,7 @@ function Molen() {
 }
 
 /** Herhaalt een tekening op vaste grootte, zodat er op geen enkel scherm iets wordt afgesneden. */
-function Strook({ children }: { children: ReactNode }) {
+export function Strook({ children }: { children: ReactNode }) {
   return <div className="flex overflow-hidden" aria-hidden>{[0, 1, 2, 3, 4].map((i) => <div key={i} className="shrink-0">{children}</div>)}</div>;
 }
 
@@ -171,13 +172,13 @@ export function Vlaggetjes() {
 }
 
 /** De ketel: Delfts blauw porselein, met een kroon als deksel. */
-export function Ketel({ stand, className = "" }: { stand: "pruttelt" | "kookt" | "rust"; className?: string }) {
+export function Ketel({ stand, className = "" }: { stand: Stand; className?: string }) {
   return (
-    <svg viewBox="0 0 160 140" className={`${className} ${stand === "pruttelt" ? "pruttel" : ""}`} aria-hidden>
+    <svg viewBox="0 0 160 140" className={`${className} ${stand === "heet" ? "pruttel" : ""}`} aria-hidden>
       {stand !== "rust" && (
-        <g fill="none" stroke={stand === "kookt" ? ORANJE : "#88a4dd"} strokeWidth="5" strokeLinecap="round" className="stoom">
+        <g fill="none" stroke={stand === "mis" ? ORANJE : "#88a4dd"} strokeWidth="5" strokeLinecap="round" className="stoom">
           <path d="M146 40q-8 -8 0 -16t0 -16" />
-          {stand === "kookt" && <path d="M58 24q-8 -7 0 -13M102 24q8 -7 0 -13M132 34q-8 -8 0 -16" />}
+          {stand === "mis" && <path d="M58 24q-8 -7 0 -13M102 24q8 -7 0 -13M132 34q-8 -8 0 -16" />}
         </g>
       )}
       <g stroke={DIEP} strokeWidth="3" strokeLinejoin="round" strokeLinecap="round">
@@ -207,12 +208,6 @@ export function Biertje({ leeg = false }: { leeg?: boolean }) {
     </svg>
   );
 }
-export const Biertjes = ({ aantal }: { aantal: number }) => (
-  <span className="inline-flex items-end gap-0.5" role="img" aria-label={aantal === 1 ? "1 biertje over" : `${aantal} biertjes over`}>
-    {aantal > 0 ? Array.from({ length: aantal }, (_, i) => <Biertje key={i} />) : <Biertje leeg />}
-  </span>
-);
-
 /** Koning Leeuw, de gastheer. Verzonnen figuur, naar de leeuw als nationaal symbool. */
 export function KoningLeeuw({ className = "" }: { className?: string }) {
   return (
@@ -243,16 +238,5 @@ export function KoningLeeuw({ className = "" }: { className?: string }) {
         <path d="M0 36Q10 30 20 35Q24 40 19 43Q23 48 17 51Q19 57 11 59Q2 60 -2 52Z" fill="#ffc987" />
       </g>
     </svg>
-  );
-}
-
-/** Kader om elke pagina: vlaggetjes boven, gracht en molen onder. */
-export function Plein({ children, breed = "max-w-3xl" }: { children: ReactNode; breed?: string }) {
-  return (
-    <div className="flex min-h-screen flex-col overflow-x-clip">
-      <Vlaggetjes />
-      <main className={`mx-auto flex w-full ${breed} flex-1 flex-col gap-5 px-4 pt-4 pb-10`}>{children}</main>
-      <Horizon />
-    </div>
   );
 }

@@ -3,9 +3,10 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
-import { Biertjes, Ketel, KoningLeeuw, Plein } from "@/components/nederland";
+import { Kader, Levens, WERELD } from "@/components/werelden";
 import { Input } from "@/components/ui/input";
 import { MAX_ANSWER_LENGTH, MAX_NAME_LENGTH, normalizeCode, normalizeName } from "@/game/constants";
+import { THEMA } from "@/game/themas";
 import { playerKey, saveName, useStoredName } from "@/game-client/identity";
 import { foutTekst } from "@/game-client/teksten";
 import { joinRoom, roomAction, roomState, sendAnswer } from "@/lib/party.functions";
@@ -92,18 +93,20 @@ function Kamer() {
   }
   async function leave() {
     if (room?.meId) await act("leave");
-    await navigate({ to: "/" });
+    await navigate(room ? { to: "/$thema", params: { thema: room.thema } } : { to: "/" });
   }
 
   if (code === null || (q.data && !q.data.ok))
     return (
-      <Plein>
+      <Kader thema="nederland">
         <p role="alert">{foutTekst(code === null ? "code" : "notfound")}</p>
         <Link to="/" className="underline">Terug naar de lobby</Link>
-      </Plein>
+      </Kader>
     );
-  if (!room) return <Plein><p>{q.isError ? foutTekst("network") : "Kamer laden…"}</p></Plein>;
+  if (!room) return <Kader thema="nederland"><p>{q.isError ? foutTekst("network") : "Kamer laden…"}</p></Kader>;
 
+  const info = THEMA[room.thema];
+  const { Ding, Mascotte } = WERELD[room.thema];
   const alert = error && (
     <p role="alert" className="rounded-md border border-destructive px-3 py-2 text-sm text-destructive">{error}</p>
   );
@@ -114,12 +117,12 @@ function Kamer() {
   const watchers = room.players.length - seats.length;
 
   return (
-    <Plein>
+    <Kader thema={room.thema}>
       <header className="flex items-center justify-between gap-2">
         <div>
           <h1 className="text-3xl">Kamer <span className="font-mono">{room.code}</span></h1>
           <p className="text-sm text-muted-foreground">
-            {room.queue ? (room.rated ? "gewaardeerd" : "snel spelen") : room.isPrivate ? "privé" : "openbaar"}
+            {info.naam} · {room.queue ? (room.rated ? "gewaardeerd" : "snel spelen") : room.isPrivate ? "privé" : "openbaar"}
             {watchers > 0 && ` · ${watchers} ${watchers === 1 ? "kijker" : "kijkers"}`}
           </p>
         </div>
@@ -158,9 +161,9 @@ function Kamer() {
         <section className={`tegel space-y-3 text-center ${myTurn ? "tegel-oranje" : ""}`}>
           <p className="text-sm text-muted-foreground">Ronde {room.round}</p>
           <h2 className="text-3xl">{room.question}</h2>
-          <Ketel stand={room.phase === "playing" ? "pruttelt" : "kookt"} className="mx-auto w-36" />
+          <Ding stand={room.phase === "playing" ? "heet" : "mis"} className="mx-auto w-36" />
           <p aria-live="polite" className="font-semibold">
-            {room.phase === "pause" ? room.message : myTurn ? "Hup, jij hebt de ketel!" : `${nameOf(room.holderId)} heeft de ketel`}
+            {room.phase === "pause" ? room.message : myTurn ? `Hup, jij hebt ${info.ding}!` : `${nameOf(room.holderId)} heeft ${info.ding}`}
           </p>
           {room.phase === "pause" ? (
             room.missed.length > 0 && <p className="text-sm text-muted-foreground">Dit kon ook nog: {room.missed.join(", ")}</p>
@@ -183,9 +186,9 @@ function Kamer() {
       {room.phase === "finished" && (
         <section className="tegel space-y-3 text-center">
           <h2 className="text-3xl">
-            {room.winnerId === null ? "Geen winnaar" : room.winnerId === room.meId ? "Oranje boven, jij wint!" : `Hulde! ${nameOf(room.winnerId)} wint!`}
+            {room.winnerId === null ? "Geen winnaar" : room.winnerId === room.meId ? `${info.winst}, jij wint!` : `Hulde! ${nameOf(room.winnerId)} wint!`}
           </h2>
-          <KoningLeeuw className="mx-auto w-36" />
+          <Mascotte className="mx-auto w-36" />
           <ol className="mx-auto w-fit list-decimal pl-6 text-left">
             {room.ranking.map((id) => {
               const p = room.players.find((x) => x.id === id);
@@ -211,15 +214,15 @@ function Kamer() {
           {seats.map((p) => (
             <li key={p.id} className={`flex items-center justify-between gap-2 py-2 ${p.left || p.lives <= 0 ? "opacity-50" : ""}`}>
               <span className="min-w-0 truncate">
-                {p.id === room.holderId && room.phase === "playing" && <Ketel stand="rust" className="mr-1 inline-block w-7" />}
+                {p.id === room.holderId && room.phase === "playing" && <Ding stand="rust" className="mr-1 inline-block w-7" />}
                 <b>{p.name}</b>{p.id === room.meId && " (jij)"}{p.id === room.hostId && !room.queue && " · host"}{p.left && " · weg"}
               </span>
               {room.phase === "lobby" ? (
                 isHost && p.id !== room.meId && <Button size="sm" variant="outline" onClick={() => act("kick", p.id)}>Verwijderen</Button>
               ) : (
                 <span className="flex shrink-0 items-center gap-2 text-sm">
-                  <Biertjes aantal={p.lives} />{" "}
-                  <span className="text-muted-foreground" title="punten voor een extra biertje">{p.points}/{room.pointsPerLife}</span>
+                  <Levens thema={room.thema} aantal={p.lives} />{" "}
+                  <span className="text-muted-foreground" title={`punten voor een extra ${info.leven}`}>{p.points}/{room.pointsPerLife}</span>
                 </span>
               )}
             </li>
@@ -235,7 +238,7 @@ function Kamer() {
           </ul>
         </section>
       )}
-    </Plein>
+    </Kader>
   );
 }
 

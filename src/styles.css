@@ -1,8 +1,11 @@
 @import "tailwindcss" source("./");
 @import "@fontsource-variable/figtree";
 @import "@fontsource/sansita-swashed/latin-700.css";
+@import "@fontsource/silkscreen/latin-400.css";
+@import "@fontsource/limelight/latin-400.css";
+@import "@fontsource/bagel-fat-one/latin-400.css";
 
-/* Pas hier de kleuren aan: Delfts blauw met oranje. */
+/* Basis: Nederland (Delfts blauw met oranje). De andere werelden staan verderop bij [data-thema]. */
 @theme {
   --font-sans: "Figtree Variable", system-ui, sans-serif;
   --font-krul: "Sansita Swashed", Georgia, serif;
@@ -15,39 +18,148 @@
   --color-muted-foreground: #4a5b8c;
   --color-destructive: #b3182a;
   --color-border: #b3c6ec;
+  --color-lijn: #1d3f94;
+  --color-zweef: #ff9345;
+  --color-vlak: #1d3f94;
+  --color-vlak-tekst: #fbfdff;
 }
 @layer base {
   * { border-color: var(--color-border); }
   body {
     color: var(--color-foreground);
-    /* Tegelwand: een voeg om de 72px met een hoekornament op elk kruispunt. */
+    background-color: #fbfaf5;
+  }
+  h1, h2 { font-family: var(--font-krul); text-wrap: balance; }
+  :focus-visible { outline: 3px solid var(--color-lijn); outline-offset: 2px; }
+}
+@layer components {
+  .wereld { color: var(--op, var(--color-foreground)); --color-muted-foreground: var(--op-zacht, #4a5b8c); }
+  .tegel {
+    color: var(--color-foreground);
+    --color-muted-foreground: var(--zacht, #4a5b8c);
+    background: var(--color-background);
+    padding: 1.25rem;
+    border: 2px solid var(--color-lijn);
+  }
+  .tegel-oranje { border-color: var(--color-primary); }
+  .tegel-blauw { background: var(--color-vlak); color: var(--color-vlak-tekst); }
+
+  /* Nederland: tegelwand, kaarten met dubbele rand. */
+  [data-thema="nederland"] {
     background-color: #eef3fc;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' fill='none' stroke='%23cddaf2' stroke-width='1.5'%3E%3Cpath d='M0 0H72M0 0V72'/%3E%3Cpath d='M0 14Q10 10 14 0M72 14Q62 10 58 0M0 58Q10 62 14 72M72 58Q62 62 58 72'/%3E%3Cg fill='%23cddaf2' stroke='none'%3E%3Ccircle cx='15' cy='15' r='2'/%3E%3Ccircle cx='57' cy='15' r='2'/%3E%3Ccircle cx='15' cy='57' r='2'/%3E%3Ccircle cx='57' cy='57' r='2'/%3E%3C/g%3E%3C/svg%3E");
   }
-  h1, h2 { font-family: var(--font-krul); text-wrap: balance; }
-  :focus-visible { outline: 3px solid #1d3f94; outline-offset: 2px; }
-}
-@layer components {
-  /* Kaart als een Delftse tegel: dubbele blauwe rand. */
-  .tegel {
-    background: var(--color-background);
-    border: 2px solid #1d3f94;
-    border-radius: 6px;
-    box-shadow: inset 0 0 0 4px var(--color-background), inset 0 0 0 5px var(--color-border);
-    padding: 1.25rem;
+  [data-thema="nederland"] .tegel { border-radius: 6px; box-shadow: inset 0 0 0 4px var(--color-background), inset 0 0 0 5px var(--color-border); }
+  [data-thema="nederland"] .tegel-oranje { border-width: 3px; }
+  [data-thema="nederland"] .tegel-blauw { box-shadow: inset 0 0 0 4px var(--color-vlak), inset 0 0 0 5px #88a4dd; }
+
+  /* Games: paarse behuizing, kaarten als lcd-schermpjes, alles hoekig. */
+  [data-thema="games"] {
+    --font-krul: "Silkscreen", ui-monospace, monospace;
+    --radius-md: 0px;
+    --color-background: #d5e0a9;
+    --color-foreground: #1f2a1c;
+    --color-primary: #ff5470;
+    --color-primary-foreground: #1f2a1c;
+    --color-zweef: #ff7d92;
+    --color-secondary: #bccd86;
+    --color-secondary-foreground: #1f2a1c;
+    --color-destructive: #93102a;
+    --color-border: #8fa65f;
+    --color-lijn: #1f2a1c;
+    --color-vlak: #1f2a1c;
+    --color-vlak-tekst: #d5e0a9;
+    --op: #fbfaf2;
+    --op-zacht: #ded6ff;
+    --zacht: #3f5133;
+    background-color: #5b4a9e;
+    background-image: radial-gradient(#4a3b82 2.5px, transparent 3px);
+    background-size: 20px 20px;
   }
-  .tegel-oranje { border-color: var(--color-primary); border-width: 3px; }
-  .tegel-blauw {
-    background: #1d3f94;
-    color: #fbfdff;
-    box-shadow: inset 0 0 0 4px #1d3f94, inset 0 0 0 5px #88a4dd;
+  [data-thema="games"] .tegel { border-width: 4px; box-shadow: 0 0 0 4px #c9c5b8, 0 0 0 8px #1f2a1c; margin: 8px; }
+  [data-thema="games"] .tegel-oranje { border-color: #1f2a1c; box-shadow: 0 0 0 4px #ff5470, 0 0 0 8px #1f2a1c; }
+  [data-thema="games"] :is(h1, h2) { letter-spacing: -0.04em; font-size-adjust: 0.52; line-height: 1.15; }
+  @media (max-width: 480px) { [data-thema="games"] h2 { font-size: min(1.25rem, 4.9vw); } }
+
+  /* Films & series: rood pluche, kaarten als toegangskaartjes met happen uit de zijkant. */
+  [data-thema="film"] {
+    --font-krul: "Limelight", Georgia, serif;
+    --color-background: #fff1d0;
+    --color-foreground: #2b0a10;
+    --color-primary: #f0b43c;
+    --color-primary-foreground: #2b0a10;
+    --color-zweef: #f8c967;
+    --color-secondary: #f6dfae;
+    --color-secondary-foreground: #2b0a10;
+    --color-destructive: #a3192e;
+    --color-border: #dcbf86;
+    --color-lijn: #2b0a10;
+    --color-vlak: #2b0a10;
+    --color-vlak-tekst: #fff1d0;
+    --op: #fff1d0;
+    --op-zacht: #f3cfae;
+    --zacht: #6d4238;
+    background-color: #8c1427;
+    background-image: repeating-linear-gradient(90deg, #6f0d1d 0, #96182d 22px, #a3192e 34px, #7d1023 56px);
   }
+  [data-thema="film"] .tegel {
+    border: 0;
+    padding: 1.4rem 1.9rem;
+    -webkit-mask: radial-gradient(circle at 0 50%, #0000 13px, #000 13.5px) 0 0 / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, #0000 13px, #000 13.5px) 100% 0 / 51% 100% no-repeat;
+    mask: radial-gradient(circle at 0 50%, #0000 13px, #000 13.5px) 0 0 / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, #0000 13px, #000 13.5px) 100% 0 / 51% 100% no-repeat;
+    background-image: linear-gradient(90deg, transparent 20px, var(--color-border) 20px, var(--color-border) 21px, transparent 21px, transparent calc(100% - 21px), var(--color-border) calc(100% - 21px), var(--color-border) calc(100% - 20px), transparent calc(100% - 20px));
+  }
+  [data-thema="film"] .tegel-oranje { background-color: #ffe7ad; }
+  [data-thema="film"] .tegel-blauw { background-color: var(--color-vlak); }
+
+  /* Muziek: gele concertposter met groeven van een plaat, ronde vormen. */
+  [data-thema="muziek"] {
+    --font-krul: "Bagel Fat One", system-ui, sans-serif;
+    --radius-md: 999px;
+    --color-background: #fffdf4;
+    --color-foreground: #2a1656;
+    --color-primary: #ff5d8f;
+    --color-primary-foreground: #2a1656;
+    --color-zweef: #ff86ab;
+    --color-secondary: #c8f3ec;
+    --color-secondary-foreground: #2a1656;
+    --color-destructive: #b3123f;
+    --color-border: #d9cdec;
+    --color-lijn: #2a1656;
+    --color-vlak: #2a1656;
+    --color-vlak-tekst: #fffdf4;
+    --op-zacht: #4d3a7a;
+    --zacht: #5c4a86;
+    background-color: #ffd22e;
+    background-image: repeating-radial-gradient(circle at 50% 420px, transparent 0 34px, #f7c114 34px 38px);
+  }
+  [data-thema="muziek"] .tegel { border-width: 4px; border-radius: 24px; }
+  [data-thema="muziek"] .tegel-oranje { border-color: var(--color-lijn); background: #ffe3ec; }
+  [data-thema="muziek"] .tegel-blauw { background: var(--color-vlak); }
+  [data-thema="muziek"] :is(h1, h2) { font-weight: 400; }
+
+  /* Startscherm: vier werelden naast elkaar; de aangewezen wereld schuift open. */
+  .paneel { flex: 1 1 0; min-width: 0; transition: flex-grow 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .paneel .figuur { transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); transform-origin: 50% 100%; }
+  @media (hover: hover) { .paneel:hover { flex-grow: 1.5; } .paneel:hover .figuur { transform: scale(1.1); } }
+  .paneel:focus-visible { flex-grow: 1.5; outline-offset: -8px; outline-width: 5px; outline-color: currentColor; }
 }
 
+@keyframes dreun { 50% { transform: scale(1.35); } }
+.dreun { transform-box: fill-box; transform-origin: center; animation: dreun 0.9s ease-in-out infinite; }
 @keyframes pruttel { 50% { transform: rotate(3deg) translateY(-3px); } }
 @keyframes stoom { 50% { opacity: 0.35; transform: translateY(-4px); } }
 @keyframes wieken { to { transform: rotate(360deg); } }
 .pruttel { animation: pruttel 0.35s infinite; }
 .stoom { animation: stoom 1.2s infinite; }
 .wieken { transform-origin: 50px 76px; animation: wieken 24s linear infinite; }
-@media (prefers-reduced-motion: reduce) { .pruttel, .stoom, .wieken { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .pruttel, .stoom, .wieken, .dreun { animation: none; }
+  .paneel, .paneel .figuur { transition: none; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+
+/* Vloeiende overgang tussen pagina's. */
+@keyframes weg { to { opacity: 0; } }
+@keyframes erin { from { opacity: 0; transform: translateY(14px); } }
+::view-transition-old(root) { animation: weg 0.16s ease-in both; }
+::view-transition-new(root) { animation: erin 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
