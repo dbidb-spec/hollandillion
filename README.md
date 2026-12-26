@@ -16,6 +16,8 @@ Nederlands categoriespel voor meerdere spelers: geef de ketel door voordat hij o
     npm run build && npm start
 
 - `src/game/vragen*.ts`: vragen en antwoorden per wereld (uitleg over de opmaak: `src/game/vraagtype.ts`)
+- `src/game/personages.ts`: personages en kleuren (tekeningen in `src/components/personage.tsx`)
+- `src/components/speeltafel.tsx` en `onthulling.tsx`: de speeltafel en de animatie na een antwoord; bewegingen onderaan `src/styles.css`
 - `src/game/themas.ts`: teksten per wereld; tekeningen in `src/components/`, kleuren in `src/styles.css`
 - `src/game/constants.ts`: harten, punten, tafelgroottes
 - `src/game/engine.ts`: spelregels

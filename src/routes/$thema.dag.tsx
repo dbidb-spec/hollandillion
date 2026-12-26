@@ -2,6 +2,8 @@ import { Link, createFileRoute, notFound } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
+import { Teller, Vonken, rustig } from "@/components/beweging";
+import { Onthulling, duur } from "@/components/onthulling";
 import { Kader, WERELD } from "@/components/werelden";
 import { Input } from "@/components/ui/input";
 import { DAG_BONUS, DAG_MAX, DAG_PUNTEN, DAG_SECONDEN, DAG_VRAGEN, MAX_ANSWER_LENGTH } from "@/game/constants";
@@ -47,6 +49,9 @@ function Ronde({ thema }: { thema: Thema }) {
   const [fout, setFout] = useState<string | null>(null);
   const [bezig, setBezig] = useState(false);
   const [nu, setNu] = useState(0);
+  /** Loopt de onthulling, dan verklappen de tekening en de lijst nog niets. */
+  const [onthult, setOnthult] = useState(false);
+  const [vers, setVers] = useState(false);
   const [gedeeld, setGedeeld] = useState(false);
   const invoer = useRef<HTMLInputElement>(null);
 
@@ -88,6 +93,12 @@ function Ronde({ thema }: { thema: Thema }) {
   }, [loopt]);
 
   useEffect(() => {
+    if (!onthult) return;
+    const t = setTimeout(() => setOnthult(false), duur(spel?.uitslagen.at(-1)?.soort ?? 0) * 1000);
+    return () => clearTimeout(t);
+  }, [onthult]);
+
+  useEffect(() => {
     // Een antwoord dat al onderweg is, mag nog binnenkomen.
     if (spel?.deadline && nu >= spel.deadline && !bezig) rondAf(null);
   }, [nu, bezig, spel]);
@@ -98,6 +109,8 @@ function Ronde({ thema }: { thema: Thema }) {
     zet(s);
     setFout(null);
     setTips([]);
+    setVers(!rustig());
+    setOnthult(!rustig());
     haalVoorbeelden({ data: { reeks: s.reeks, index: s.uitslagen.length - 1 } }).then(setTips, () => {});
     if (s.uitslagen.length >= DAG_VRAGEN && s.reeks.startsWith("dag-")) setStand(telMee(thema, s.reeks.slice(-10), totaal(s.uitslagen)));
   }
@@ -145,7 +158,8 @@ function Ronde({ thema }: { thema: Thema }) {
     }
   }
 
-  const punten = totaal(spel?.uitslagen ?? []);
+  const getoond = spel ? (onthult ? spel.uitslagen.slice(0, -1) : spel.uitslagen) : [];
+  const punten = totaal(getoond);
   async function deel() {
     const rij = spel!.uitslagen.map((u) => (u ? SOORT[u.soort].teken : "⚪")).join("");
     const bericht = `Ketelkoorts · ${info.dag} ${datum!.split("-").reverse().join("-")}\n${rij} ${punten}/${DAG_MAX}\n${window.location.href}`;
@@ -167,7 +181,7 @@ function Ronde({ thema }: { thema: Thema }) {
 
       {!spel && <p>{fout ?? "Even geduld…"} {fout && <Button size="sm" onClick={laad}>Opnieuw</Button>}</p>}
 
-      {spel && <div className="-mb-2"><Voortgang uitslagen={spel.uitslagen} nu={klaar ? null : index} /></div>}
+      {spel && <div className="voortgang -mb-2"><Voortgang uitslagen={getoond} nu={onthult ? index - 1 : klaar ? null : index} /></div>}
 
       {spel && !loopt && index === 0 && (
         <section className="tegel space-y-3">
@@ -182,20 +196,20 @@ function Ronde({ thema }: { thema: Thema }) {
       )}
 
       {spel && loopt && (
-        <section className="tegel tegel-oranje space-y-3">
+        <section key={index} className={`tegel tegel-oranje schuif-in space-y-3 ${rest < 8000 ? "haast" : ""}`}>
           <p className="flex justify-between text-sm text-muted-foreground">
             <span>Vraag {index + 1} van {DAG_VRAGEN}</span>
             <span data-testid="klok">{Math.ceil(rest / 1000)} s</span>
           </p>
           <div className="h-2 overflow-hidden rounded bg-secondary" aria-hidden>
-            <div className="h-full bg-primary" style={{ width: `${Math.min(100, rest / (DAG_SECONDEN * 10))}%` }} />
+            <div className="klokbalk h-full origin-left bg-primary" style={{ transform: `scaleX(${Math.min(1, rest / (DAG_SECONDEN * 1000))})` }} />
           </div>
           <h2 className="text-3xl">{vraag}</h2>
-          <form onSubmit={antwoord} className="flex gap-2">
+          <form onSubmit={antwoord} className={`flex gap-2 ${fout ? "mis" : ""}`}>
             <Input
               ref={invoer} aria-label="Jouw antwoord" value={tekst} maxLength={MAX_ANSWER_LENGTH} autoComplete="off"
               autoCorrect="off" spellCheck={false} enterKeyHint="send" placeholder="Iets wat niet iedereen noemt…"
-              onChange={(e) => setTekst(e.target.value)}
+              onChange={(e) => { setTekst(e.target.value); setFout(null); }}
             />
             <Button type="submit" disabled={bezig}>Antwoord</Button>
           </form>
@@ -204,21 +218,34 @@ function Ronde({ thema }: { thema: Thema }) {
       )}
 
       {spel && !loopt && index > 0 && (
-        <section className="tegel space-y-2" aria-live="polite">
-          {laatste ? (
-            <p className="text-lg"><b>{laatste.label}</b> · {SOORT[laatste.soort].teken} {SOORT[laatste.soort].naam} · +{laatste.punten}</p>
+        <section key={`uitslag-${index}`} className="tegel overflow-hidden" aria-live="polite">
+          <div className="-mx-1 rounded-lg" onClick={() => { setOnthult(false); setVers(false); }}>
+            <Onthulling thema={thema} soort={laatste?.soort ?? 0} stil={!vers} />
+          </div>
+          {onthult ? (
+            <p className="pt-3 text-center font-krul text-3xl"><span className="spannend">{laatste ? laatste.label : "Geen antwoord"}</span></p>
           ) : (
-            <p className="text-lg">⚪ Geen antwoord · 0 punten</p>
+            <div className="space-y-2 pt-3 text-center">
+              <p className="font-krul text-3xl leading-tight">{laatste ? laatste.label : "Geen antwoord"}</p>
+              {laatste ? (
+                <p className="stempel mx-auto w-fit rounded-md border-3 border-lijn bg-primary px-3 py-1 text-lg font-bold text-primary-foreground">
+                  {SOORT[laatste.soort].teken} {SOORT[laatste.soort].naam} · +{vers ? <Teller tot={laatste.punten} /> : laatste.punten}
+                </p>
+              ) : <p>0 punten</p>}
+              {tips.length > 0 && <p className="schuif-in text-sm text-muted-foreground">{SOORT[3].naam} was bijvoorbeeld: {tips.join(", ")}</p>}
+              {!klaar && <Button autoFocus disabled={bezig} onClick={() => volgende(spel)}>Volgende vraag</Button>}
+            </div>
           )}
-          {tips.length > 0 && <p className="text-sm text-muted-foreground">{SOORT[3].naam} was bijvoorbeeld: {tips.join(", ")}</p>}
-          {!klaar && <Button disabled={bezig} onClick={() => volgende(spel)}>Volgende vraag</Button>}
         </section>
       )}
 
-      {spel && klaar && (
-        <section className="tegel tegel-oranje space-y-3 text-center">
-          <Mascotte className="mx-auto w-28" />
-          <p className="font-krul text-6xl" data-testid="score">{punten}<span className="text-lg text-muted-foreground"> / {DAG_MAX}</span></p>
+      {spel && klaar && !onthult && (
+        <section className="tegel tegel-oranje schuif-in space-y-3 text-center">
+          <div className="relative mx-auto w-32">
+            <Mascotte className="hupst w-full" />
+            {vers && <Vonken thema={thema} aantal={50} ver={240} wacht={0.3} />}
+          </div>
+          <p className="font-krul text-6xl" data-testid="score"><Teller tot={punten} wacht={0.3} /><span className="text-lg text-muted-foreground"> / {DAG_MAX}</span></p>
           <p className="font-semibold">{info.einde[GRENZEN.findIndex((n) => punten >= n)]}</p>
           {!oefenen && (
             <>
@@ -236,11 +263,11 @@ function Ronde({ thema }: { thema: Thema }) {
 
       {spel && fout && <p role="alert" className="rounded-md border border-destructive px-3 py-2 text-sm text-destructive">{fout}</p>}
 
-      {spel && index > 0 && (
+      {spel && getoond.length > 0 && (
         <section className="tegel">
           <h2 className="mb-2 text-xl">Jouw antwoorden · {punten} punten</h2>
           <ol className="list-decimal pl-6 text-sm">
-            {spel.uitslagen.map((u, i) => (
+            {getoond.map((u, i) => (
               <li key={i}>{u ? `${SOORT[u.soort].teken} ${u.label} · ${u.punten}` : "⚪ geen antwoord · 0"}</li>
             ))}
           </ol>

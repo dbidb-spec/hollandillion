@@ -3,11 +3,13 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
-import { Kader, Levens, WERELD } from "@/components/werelden";
+import { PersonageKiezer } from "@/components/personage";
+import { Erepodium, Speeltafel } from "@/components/speeltafel";
+import { Kader } from "@/components/werelden";
 import { Input } from "@/components/ui/input";
 import { MAX_ANSWER_LENGTH, MAX_NAME_LENGTH, normalizeCode, normalizeName } from "@/game/constants";
 import { THEMA } from "@/game/themas";
-import { playerKey, saveName, useStoredName } from "@/game-client/identity";
+import { playerKey, saveFiguur, saveName, useFiguur, useStoredName } from "@/game-client/identity";
 import { foutTekst } from "@/game-client/teksten";
 import { joinRoom, roomAction, roomState, sendAnswer } from "@/lib/party.functions";
 
@@ -23,6 +25,7 @@ function Kamer() {
   const code = normalizeCode(params.code);
   const navigate = useNavigate();
   const storedName = useStoredName();
+  const figuur = useFiguur();
   const getState = useServerFn(roomState);
   const doAction = useServerFn(roomAction);
   const doAnswer = useServerFn(sendAnswer);
@@ -50,12 +53,15 @@ function Kamer() {
     retry: false,
   });
   const room = q.data?.ok ? q.data : null;
+  const me = room?.players.find((p) => p.id === room.meId);
   const myTurn = !!room && room.phase === "playing" && room.meId !== null && room.holderId === room.meId;
 
   useEffect(() => {
     setText("");
     setError(null);
-    if (myTurn) inputRef.current?.focus();
+    if (!myTurn) return;
+    inputRef.current?.focus({ preventScroll: true });
+    navigator.vibrate?.(60);
   }, [myTurn, room?.round]);
 
   async function run(fn: () => Promise<{ ok: true } | { ok: false; error: string }>) {
@@ -89,7 +95,12 @@ function Kamer() {
     const clean = normalizeName(name);
     if (!clean) return setError(foutTekst("name"));
     saveName(clean);
-    void run(() => doJoin({ data: { key: playerKey(), name: clean, code: code! } }));
+    void run(() => doJoin({ data: { key: playerKey(), name: clean, figuur, code: code! } }));
+  }
+  /** Opnieuw aanmelden in de lobby werkt je personage bij. */
+  function wissel(f: string) {
+    saveFiguur(f);
+    if (me) void run(() => doJoin({ data: { key: playerKey(), name: me.name, figuur: f, code: code! } }));
   }
   async function leave() {
     if (room?.meId) await act("leave");
@@ -106,18 +117,17 @@ function Kamer() {
   if (!room) return <Kader thema="nederland"><p>{q.isError ? foutTekst("network") : "Kamer laden…"}</p></Kader>;
 
   const info = THEMA[room.thema];
-  const { Ding, Mascotte } = WERELD[room.thema];
   const alert = error && (
     <p role="alert" className="rounded-md border border-destructive px-3 py-2 text-sm text-destructive">{error}</p>
   );
   const nameOf = (id: string | null) => room.players.find((p) => p.id === id)?.name ?? "";
-  const me = room.players.find((p) => p.id === room.meId);
   const isHost = room.meId === room.hostId && !room.queue;
   const seats = room.players.filter((p) => !p.spectator);
+  const uitslag = room.ranking.flatMap((id) => room.players.find((p) => p.id === id) ?? []);
   const watchers = room.players.length - seats.length;
 
   return (
-    <Kader thema={room.thema}>
+    <Kader thema={room.thema} grond={room.phase === "lobby" || room.phase === "finished"}>
       <header className="flex items-center justify-between gap-2">
         <div>
           <h1 className="text-3xl">Kamer <span className="font-mono">{room.code}</span></h1>
@@ -132,6 +142,7 @@ function Kamer() {
 
       {!room.meId && (
         <form onSubmit={submitJoin} className="tegel space-y-2">
+          {room.phase === "lobby" && <PersonageKiezer wie={figuur} kies={saveFiguur} />}
           <label htmlFor="naam" className="font-semibold">Doe mee: jouw naam</label>
           <div className="flex gap-2">
             <Input id="naam" value={name} maxLength={MAX_NAME_LENGTH} onChange={(e) => setName(e.target.value)} />
@@ -140,9 +151,19 @@ function Kamer() {
         </form>
       )}
 
+      {room.phase !== "finished" && (
+        <Speeltafel
+          thema={room.thema} fase={room.phase} ronde={room.round} spelers={seats} meId={room.meId} hostId={room.queue ? null : room.hostId}
+          holderId={room.holderId} druk={room.druk} laatste={room.laatste} perLeven={room.pointsPerLife}
+          leeg={room.phase === "lobby" ? (room.queue ? room.maxPlayers : Math.max(3, Math.min(seats.length + 1, room.maxPlayers))) - seats.length : 0}
+          midden={room.phase === "lobby" && room.startsIn !== null ? <span key={room.startsIn} className="aftel font-krul">{room.startsIn}</span> : undefined}
+          weg={isHost && room.phase === "lobby" ? (id) => void act("kick", id) : undefined}
+        />
+      )}
+
       {room.phase === "lobby" && (
         <section className="tegel space-y-3">
-          <p>
+          <p className="font-semibold">
             {room.queue
               ? room.startsIn !== null ? `Het spel begint over ${room.startsIn}…` : "Wachten op andere spelers…"
               : isHost ? "Deel de kamercode met je vrienden, of voeg bots toe." : "Wachten tot de host begint…"}
@@ -154,28 +175,33 @@ function Kamer() {
               <Button variant="outline" disabled={sending || seats.length >= room.maxPlayers} onClick={() => act("bot")}>+ Bot toevoegen</Button>
             </div>
           )}
+          {me && (
+            <details className="wissel">
+              <summary className="cursor-pointer font-semibold underline underline-offset-4">Ander personage kiezen</summary>
+              <div className="pt-3"><PersonageKiezer wie={figuur} kies={wissel} /></div>
+            </details>
+          )}
         </section>
       )}
 
       {(room.phase === "playing" || room.phase === "pause") && (
-        <section className={`tegel space-y-3 text-center ${myTurn ? "tegel-oranje" : ""}`}>
-          <p className="text-sm text-muted-foreground">Ronde {room.round}</p>
-          <h2 className="text-3xl">{room.question}</h2>
-          <Ding stand={room.phase === "playing" ? "heet" : "mis"} className="mx-auto w-36" />
-          <p aria-live="polite" className="font-semibold">
-            {room.phase === "pause" ? room.message : myTurn ? `Hup, jij hebt ${info.ding}!` : `${nameOf(room.holderId)} heeft ${info.ding}`}
-          </p>
+        <section className={`tegel space-y-3 text-center ${myTurn ? "tegel-oranje mijn-beurt" : ""}`}>
+          <div key={`${room.round}-${room.phase}`} className="schuif-in space-y-1">
+            <p className="text-sm text-muted-foreground">Ronde {room.round}</p>
+            <h2 className="text-2xl sm:text-3xl">{room.phase === "pause" ? room.message : room.question}</h2>
+          </div>
           {room.phase === "pause" ? (
             room.missed.length > 0 && <p className="text-sm text-muted-foreground">Dit kon ook nog: {room.missed.join(", ")}</p>
           ) : (
-            <p className="min-h-5 text-sm text-muted-foreground">{room.message}</p>
+            <p aria-live="polite" className="font-semibold">{myTurn ? `Hup, jij hebt ${info.ding}!` : `${nameOf(room.holderId)} heeft ${info.ding}`}</p>
           )}
           {me && !me.spectator && me.lives > 0 && (
-            <form onSubmit={submit} className="flex gap-2">
+            <form onSubmit={submit} className={`flex gap-2 ${error ? "mis" : ""}`}>
               <Input
                 ref={inputRef} aria-label="Jouw antwoord" value={text} maxLength={MAX_ANSWER_LENGTH} disabled={!myTurn}
                 autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="send"
-                placeholder={myTurn ? "Typ je antwoord…" : "Wacht op je beurt"} onChange={(e) => setText(e.target.value)}
+                placeholder={myTurn ? "Typ je antwoord…" : "Wacht op je beurt"}
+                onChange={(e) => { setText(e.target.value); setError(null); }}
               />
               <Button type="submit" disabled={!myTurn || sending}>Geef door</Button>
             </form>
@@ -184,22 +210,18 @@ function Kamer() {
       )}
 
       {room.phase === "finished" && (
-        <section className="tegel space-y-3 text-center">
-          <h2 className="text-3xl">
+        <section className="tegel space-y-4 text-center">
+          <h2 className="schuif-in text-3xl">
             {room.winnerId === null ? "Geen winnaar" : room.winnerId === room.meId ? `${info.winst}, jij wint!` : `Hulde! ${nameOf(room.winnerId)} wint!`}
           </h2>
-          <Mascotte className="mx-auto w-36" />
-          <ol className="mx-auto w-fit list-decimal pl-6 text-left">
-            {room.ranking.map((id) => {
-              const p = room.players.find((x) => x.id === id);
-              return (
-                <li key={id}>
-                  {p?.name}
-                  {p && p.delta !== null && ` · rating ${p.rating} (${p.delta >= 0 ? "+" : ""}${p.delta})`}
-                </li>
-              );
-            })}
-          </ol>
+          <Erepodium thema={room.thema} top={uitslag.slice(0, 3)} />
+          {(uitslag.length > 3 || room.rated) && (
+            <ol className="mx-auto w-fit list-decimal pl-6 text-left">
+              {uitslag.map((p) => (
+                <li key={p.id}>{p.name}{p.delta !== null && ` · rating ${p.rating} (${p.delta >= 0 ? "+" : ""}${p.delta})`}</li>
+              ))}
+            </ol>
+          )}
           {isHost ? <Button disabled={sending} onClick={() => act("again")}>Nog een keer</Button>
             : room.queue ? <Button onClick={leave}>Nieuwe pot zoeken</Button>
             : <p className="text-sm text-muted-foreground">Wachten op de host voor een nieuwe pot…</p>}
@@ -208,33 +230,11 @@ function Kamer() {
 
       {alert}
 
-      <section className="tegel">
-        <h2 className="mb-2 text-xl">Spelers ({seats.length}/{room.maxPlayers})</h2>
-        <ul className="divide-y" data-testid="spelers">
-          {seats.map((p) => (
-            <li key={p.id} className={`flex items-center justify-between gap-2 py-2 ${p.left || p.lives <= 0 ? "opacity-50" : ""}`}>
-              <span className="min-w-0 truncate">
-                {p.id === room.holderId && room.phase === "playing" && <Ding stand="rust" className="mr-1 inline-block w-7" />}
-                <b>{p.name}</b>{p.id === room.meId && " (jij)"}{p.id === room.hostId && !room.queue && " · host"}{p.left && " · weg"}
-              </span>
-              {room.phase === "lobby" ? (
-                isHost && p.id !== room.meId && <Button size="sm" variant="outline" onClick={() => act("kick", p.id)}>Verwijderen</Button>
-              ) : (
-                <span className="flex shrink-0 items-center gap-2 text-sm">
-                  <Levens thema={room.thema} aantal={p.lives} />{" "}
-                  <span className="text-muted-foreground" title={`punten voor een extra ${info.leven}`}>{p.points}/{room.pointsPerLife}</span>
-                </span>
-              )}
-            </li>
-          ))}
-        </ul>
-      </section>
-
       {room.used.length > 0 && room.phase !== "finished" && (
         <section className="tegel">
           <h2 className="mb-2 text-xl">Al genoemd</h2>
           <ul className="flex flex-wrap gap-2 text-sm">
-            {room.used.map((u) => <li key={u.label} className="rounded bg-secondary px-2 py-1">{u.label} +{u.points}</li>)}
+            {room.used.map((u) => <li key={u.label} className="plof-in rounded bg-secondary px-2 py-1">{u.label} +{u.points}</li>)}
           </ul>
         </section>
       )}

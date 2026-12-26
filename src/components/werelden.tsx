@@ -34,13 +34,13 @@ export function Levens({ thema, aantal }: { thema: Thema; aantal: number }) {
   );
 }
 
-export function Kader({ thema, children, breed = "max-w-3xl" }: { thema: Thema; children: ReactNode; breed?: string }) {
+export function Kader({ thema, children, breed = "max-w-3xl", grond = true }: { thema: Thema; children: ReactNode; breed?: string; grond?: boolean }) {
   const { Boven, Onder } = WERELD[thema];
   return (
     <div data-thema={thema} className="wereld flex min-h-screen flex-col overflow-x-clip">
       <Boven />
       <main className={`mx-auto flex w-full ${breed} flex-1 flex-col gap-5 px-4 pt-6 pb-10`}>{children}</main>
-      <Onder />
+      {grond && <Onder />}
     </div>
   );
 }

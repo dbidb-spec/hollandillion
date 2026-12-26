@@ -5,6 +5,7 @@ import type { Thema } from "@/game/themas";
 import * as E from "@/game/engine";
 import { getStore, type Result } from "./store.server";
 
+export type Wie = { name: string; figuur: string };
 const SEEN_MS = 4_000;
 const NOT_FOUND = { ok: false as const, error: "notfound" };
 
@@ -46,26 +47,26 @@ function touch(p: E.Player, now: number) {
   if (now - p.lastSeen > SEEN_MS) p.lastSeen = now;
 }
 
-async function openRoom(o: Parameters<typeof E.newRoom>[2], key: string, name: string, rating: number) {
+async function openRoom(o: Parameters<typeof E.newRoom>[2], key: string, wie: Wie, rating: number) {
   await (await getStore()).clean();
   for (;;) {
     const letters = crypto.getRandomValues(new Uint32Array(4));
     const r = E.newRoom(Array.from(letters, (n) => "ABCDEFGHJKLMNPRSTUVWXYZ"[n % 23]).join(""), Date.now(), o);
-    E.addPlayer(r, { key, name, rating }, Date.now());
+    E.addPlayer(r, { key, ...wie, rating }, Date.now());
     if (await (await getStore()).insert(r)) return r;
   }
 }
-const enter = (code: string, key: string, name: string, rating: number) =>
+const enter = (code: string, key: string, wie: Wie, rating: number) =>
   mutate(code, (r, now) => {
-    const res = E.addPlayer(r, { key, name, rating }, now);
+    const res = E.addPlayer(r, { key, ...wie, rating }, now);
     return res.ok ? { ok: true as const, code } : res;
   });
 
-export async function create(key: string, name: string, thema: Thema, isPrivate: boolean) {
-  const r = await openRoom({ thema, isPrivate }, key, name, (await ratingOf(key)).rating);
+export async function create(key: string, wie: Wie, thema: Thema, isPrivate: boolean) {
+  const r = await openRoom({ thema, isPrivate }, key, wie, (await ratingOf(key)).rating);
   return { ok: true as const, code: r.code };
 }
-export const join = async (key: string, name: string, code: string) => enter(code, key, name, (await ratingOf(key)).rating);
+export const join = async (key: string, wie: Wie, code: string) => enter(code, key, wie, (await ratingOf(key)).rating);
 
 /** Kamers zoals ze nu zijn; het bijwerken zelf gebeurt door de spelers in die kamer. */
 async function current() {
@@ -74,7 +75,7 @@ async function current() {
   return rooms.filter((r) => r.players.some((p) => !p.bot && !p.left));
 }
 
-export async function quick(key: string, name: string, thema: Thema, size: QueueSize, rated: boolean) {
+export async function quick(key: string, wie: Wie, thema: Thema, size: QueueSize, rated: boolean) {
   const mine = (await ratingOf(key)).rating;
   const gap = (r: E.Room) => {
     const s = E.seated(r);
@@ -89,7 +90,7 @@ export async function quick(key: string, name: string, thema: Thema, size: Queue
       .sort((a, b) => (rated ? gap(a) - gap(b) : 0) || a.createdAt - b.createdAt || a.code.localeCompare(b.code));
   const tryEnter = async (rooms: E.Room[]) => {
     for (const r of rooms) {
-      const res = await enter(r.code, key, name, mine);
+      const res = await enter(r.code, key, wie, mine);
       if (!res.ok) continue;
       // Begon het spel net voordat we binnenkwamen, dan zijn we kijker: zoek verder.
       const s = await (await getStore()).get(r.code);
@@ -100,7 +101,7 @@ export async function quick(key: string, name: string, thema: Thema, size: Queue
   };
   const found = await tryEnter(await find());
   if (found) return found;
-  const own = await openRoom({ thema, queue: size, rated }, key, name, mine);
+  const own = await openRoom({ thema, queue: size, rated }, key, wie, mine);
   // Openden twee spelers tegelijk een tafel, dan verhuist de jongste naar de oudste.
   const older = (await find()).filter(
     (x) => x.code !== own.code && (x.createdAt < own.createdAt || (x.createdAt === own.createdAt && x.code < own.code)),
@@ -133,17 +134,19 @@ export async function view(key: string, code: string) {
   if (!r) return NOT_FOUND;
   const me = member(r, key);
   const q = r.questionId ? getVraag(r.questionId) : null;
+  const last = r.usedAnswers.at(-1);
   return {
     ok: true as const, code: r.code, thema: r.thema, phase: r.phase, isPrivate: r.isPrivate, queue: r.queue, rated: r.rated,
     maxPlayers: r.maxPlayers, hostId: r.hostId, meId: me?.id ?? null, round: r.round, message: r.message,
-    holderId: r.holderId, winnerId: r.winnerId, ranking: r.phase === "finished" ? E.ranking(r) : [],
+    holderId: r.holderId, druk: r.phase === "playing" ? E.druk(r, Date.now()) : 0, winnerId: r.winnerId, ranking: r.phase === "finished" ? E.ranking(r) : [],
     startsIn: r.startAt ? Math.max(0, Math.ceil((r.startAt - Date.now()) / 1000)) : null,
     question: q?.tekst ?? null, pointsPerLife: POINTS_PER_LIFE,
     used: q ? r.usedAnswers.map((u) => ({ label: q.lijst[u.id].label, points: q.lijst[u.id].punten })) : [],
+    laatste: q && last ? { nr: r.usedAnswers.length, by: last.by, label: q.lijst[last.id].label, punten: q.lijst[last.id].punten } : null,
     missed: q && r.phase === "pause"
       ? q.lijst.filter((a) => !r.usedAnswers.some((u) => u.id === a.id)).slice(-5).map((a) => a.label) : [],
     players: r.players.filter((p) => !p.left || !p.spectator).map((p) => ({
-      id: p.id, name: p.name, bot: p.bot, spectator: p.spectator, left: p.left, lives: p.lives,
+      id: p.id, name: p.name, figuur: p.figuur, bot: p.bot, spectator: p.spectator, left: p.left, lives: p.lives,
       points: p.points, rating: p.rating, delta: p.delta,
     })),
   };

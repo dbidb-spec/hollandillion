@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Kader, WERELD } from "@/components/werelden";
+import { PersonageKiezer } from "@/components/personage";
 import { Input } from "@/components/ui/input";
 import {
   MAX_NAME_LENGTH,
@@ -16,7 +17,7 @@ import {
 } from "@/game/constants";
 import { THEMA, THEMAS, isThema, type Thema } from "@/game/themas";
 import { createRoom, joinRoom, listRooms, myRating, quickPlay } from "@/lib/party.functions";
-import { playerKey, saveName, saveSize, useStoredName, useStoredSize } from "@/game-client/identity";
+import { playerKey, saveName, saveFiguur, saveSize, useFiguur, useStoredName, useStoredSize } from "@/game-client/identity";
 import { foutTekst } from "@/game-client/teksten";
 
 export const Route = createFileRoute("/$thema/")({
@@ -44,6 +45,7 @@ function Lobby() {
   const navigate = useNavigate();
   const storedName = useStoredName();
   const size = useStoredSize();
+  const figuur = useFiguur();
   const [name, setName] = useState("");
   const [isPrivate, setIsPrivate] = useState(false);
   const [code, setCode] = useState("");
@@ -109,7 +111,7 @@ function Lobby() {
       setError(foutTekst("code"));
       return;
     }
-    void go(`join-${clean}`, (n) => join({ data: { key: playerKey(), name: n, code: clean } }));
+    void go(`join-${clean}`, (n) => join({ data: { key: playerKey(), name: n, figuur, code: clean } }));
   };
 
   const r = myRatingQuery.data?.ok ? myRatingQuery.data : null;
@@ -127,7 +129,7 @@ function Lobby() {
           <h1 className="text-4xl leading-none sm:text-7xl">{info.naam}</h1>
           <p className="text-lg font-semibold">{info.pitch}</p>
         </div>
-        <Mascotte className="w-28 shrink-0 sm:w-44" />
+        <div className="w-28 shrink-0 sm:w-44" style={{ viewTransitionName: `mascotte-${thema}` }}><Mascotte className="deint w-full" /></div>
       </header>
 
       <section className="tegel tegel-blauw" aria-labelledby="dag">
@@ -155,7 +157,9 @@ function Lobby() {
       </section>
 
       <section className="tegel">
-        <label htmlFor="naam" className="mb-1 block font-semibold">
+        <h2 className="mb-3 text-xl">Kies je personage</h2>
+        <PersonageKiezer wie={figuur} kies={saveFiguur} />
+        <label htmlFor="naam" className="mt-5 mb-1 block font-semibold">
           Jouw naam
         </label>
         <Input
@@ -216,7 +220,7 @@ function Lobby() {
             <Button
               className="w-full"
               disabled={busy !== null}
-              onClick={() => go("rated", (n) => quick({ data: { key: playerKey(), name: n, thema, size, rated: true } }))}
+              onClick={() => go("rated", (n) => quick({ data: { key: playerKey(), name: n, figuur, thema, size, rated: true } }))}
             >
               {busy === "rated" ? "Zoeken…" : "▶ Gewaardeerd ◀"}
             </Button>
@@ -227,7 +231,7 @@ function Lobby() {
               className="w-full"
               variant="secondary"
               disabled={busy !== null}
-              onClick={() => go("quick", (n) => quick({ data: { key: playerKey(), name: n, thema, size, rated: false } }))}
+              onClick={() => go("quick", (n) => quick({ data: { key: playerKey(), name: n, figuur, thema, size, rated: false } }))}
             >
               {busy === "quick" ? "Zoeken…" : "Snel spelen"}
             </Button>
@@ -243,7 +247,7 @@ function Lobby() {
         <div className="flex flex-wrap items-center gap-2">
           <Button
             disabled={busy !== null}
-            onClick={() => go("host", (n) => create({ data: { key: playerKey(), name: n, thema, isPrivate } }))}
+            onClick={() => go("host", (n) => create({ data: { key: playerKey(), name: n, figuur, thema, isPrivate } }))}
           >
             {busy === "host" ? "Openen…" : "▼ Host een kamer ▼"}
           </Button>

@@ -4,7 +4,7 @@ import * as E from "./engine";
 
 function kamer(n: number) {
   const r = E.newRoom("ABCD", 0, { thema: "games" });
-  for (let i = 0; i < n; i++) E.addPlayer(r, { key: `k${i}`, name: `S${i}`, rating: 1000 }, 0);
+  for (let i = 0; i < n; i++) E.addPlayer(r, { key: `k${i}`, name: `S${i}`, figuur: "kat-1", rating: 1000 }, 0);
   E.start(r, 0);
   return r;
 }
@@ -41,6 +41,13 @@ describe("spel", () => {
     expect(E.answer(r, h, a.label, 1)).toMatchObject({ ok: true });
     expect(r.holderId).not.toBe(h);
     expect(E.answer(r, r.holderId!, a.label, 1)).toMatchObject({ error: "gebruikt" });
+  });
+  it("het voorwerp zwelt gelijkmatig op, los van het echte moment", () => {
+    const r = kamer(2);
+    const eerst = E.druk(r, 9_000);
+    r.boilAt = 9_001;
+    expect(E.druk(r, 9_000)).toBe(eerst);
+    expect([E.druk(r, 0), E.druk(r, 15_000), E.druk(r, 99_000)]).toEqual([0, 0.5, 1]);
   });
   it("overkoken kost een hart en uiteindelijk wint er één", () => {
     const r = kamer(3);

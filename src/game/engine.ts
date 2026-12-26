@@ -4,10 +4,11 @@
  */
 import { MAX_LIVES, MAX_PLAYERS, MIN_PLAYERS, POINTS_PER_LIFE, QUICK_PLAY_TABLES, START_LIVES, type QueueSize } from "./constants";
 import { THEMA, type Thema } from "./themas";
+import { FIGUREN, KLEUREN } from "./personages";
 import { getVraag, vraagIds, zoekAntwoord } from "./antwoorden";
 
 export type Player = {
-  id: string; key: string; name: string; bot: boolean; spectator: boolean; left: boolean;
+  id: string; key: string; name: string; figuur: string; bot: boolean; spectator: boolean; left: boolean;
   lives: number; points: number; rating: number; delta: number | null; lastSeen: number;
 };
 export type Phase = "lobby" | "playing" | "pause" | "finished";
@@ -15,7 +16,7 @@ export type Room = {
   code: string; thema: Thema; isPrivate: boolean; queue: QueueSize | null; rated: boolean; maxPlayers: number;
   createdAt: number; hostId: string; nextId: number; phase: Phase; players: Player[];
   startAt: number | null; round: number; questionId: string | null; usedQuestions: string[];
-  usedAnswers: { id: number; by: string }[]; holderId: string | null; boilAt: number; passes: number;
+  usedAnswers: { id: number; by: string }[]; holderId: string | null; roundAt: number; boilAt: number; passes: number;
   botAt: number; pauseUntil: number; message: string; out: string[]; winnerId: string | null; settled: boolean;
 };
 export type ActionResult = { ok: true } | { ok: false; error: string };
@@ -23,6 +24,7 @@ export type ActionResult = { ok: true } | { ok: false; error: string };
 const LOBBY_TIMEOUT = 15_000;
 const GAME_TIMEOUT = 30_000;
 const PAUSE_MS = 4_000;
+const MAX_RONDE_MS = 30_000;
 const BOT_FILL_MS = 12_000;
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 const pick = <T,>(xs: T[]) => xs[Math.floor(Math.random() * xs.length)];
@@ -34,7 +36,7 @@ export function newRoom(code: string, now: number, o: { thema: Thema; isPrivate?
     code, thema: o.thema, isPrivate: !!o.isPrivate, queue: o.queue ?? null, rated: !!o.rated,
     maxPlayers: o.queue ? QUICK_PLAY_TABLES[o.queue].max : MAX_PLAYERS,
     createdAt: now, hostId: "", nextId: 1, phase: "lobby", players: [], startAt: null, round: 0, questionId: null,
-    usedQuestions: [], usedAnswers: [], holderId: null, boilAt: 0, passes: 0, botAt: 0, pauseUntil: 0,
+    usedQuestions: [], usedAnswers: [], holderId: null, roundAt: 0, boilAt: 0, passes: 0, botAt: 0, pauseUntil: 0,
     message: "", out: [], winnerId: null, settled: false,
   };
 }
@@ -43,19 +45,19 @@ export const seated = (r: Room) => r.players.filter((p) => !p.spectator);
 export const alive = (r: Room) => seated(r).filter((p) => p.lives > 0 && !p.left);
 const inGame = (r: Room) => r.phase === "playing" || r.phase === "pause";
 
-export function addPlayer(r: Room, o: { key: string; name: string; rating: number; bot?: boolean }, now: number): ActionResult {
+export function addPlayer(r: Room, o: { key: string; name: string; figuur: string; rating: number; bot?: boolean }, now: number): ActionResult {
   const old = r.players.find((p) => p.key === o.key);
   if (old) {
     old.left = false;
     old.lastSeen = now;
-    if (r.phase === "lobby") old.name = o.name;
+    if (r.phase === "lobby") Object.assign(old, { name: o.name, figuur: o.figuur });
     return { ok: true };
   }
   const spectator = r.phase !== "lobby";
   if (!spectator && seated(r).length >= r.maxPlayers) return fail("full");
   if (r.players.length >= 40) return fail("full");
   const p: Player = {
-    id: `p${r.nextId++}`, key: o.key, name: o.name, bot: !!o.bot, spectator, left: false,
+    id: `p${r.nextId++}`, key: o.key, name: o.name, figuur: o.figuur, bot: !!o.bot, spectator, left: false,
     lives: START_LIVES, points: 0, rating: o.rating, delta: null, lastSeen: now,
   };
   r.players.push(p);
@@ -66,7 +68,9 @@ export function addPlayer(r: Room, o: { key: string; name: string; rating: numbe
 export function addBot(r: Room, now: number): ActionResult {
   if (r.phase !== "lobby" || r.rated) return fail("nietnu");
   const naam = BOTNAMEN.find((n) => !r.players.some((p) => p.name === n)) ?? "Bot";
-  return addPlayer(r, { key: `bot:${r.nextId}`, name: naam, rating: 0, bot: true }, now);
+  const vrij = FIGUREN.filter((f) => !r.players.some((p) => p.figuur.startsWith(f)));
+  const figuur = `${pick(vrij.length ? vrij : [...FIGUREN])}-${Math.floor(Math.random() * KLEUREN.length)}`;
+  return addPlayer(r, { key: `bot:${r.nextId}`, name: naam, figuur, rating: 0, bot: true }, now);
 }
 
 export function removePlayer(r: Room, id: string, now: number) {
@@ -116,10 +120,14 @@ function newRound(r: Room, holder: Player, now: number) {
   r.passes = 0;
   r.phase = "playing";
   // De ketel kookt elke ronde wat sneller over.
-  const tempo = Math.max(0.5, 1 - (r.round - 1) * 0.05);
-  r.boilAt = now + rand(14_000, 30_000) * tempo;
+  r.roundAt = now;
+  r.boilAt = now + rand(14_000, MAX_RONDE_MS) * tempo(r);
   giveTo(r, holder, now);
 }
+
+const tempo = (r: Room) => Math.max(0.5, 1 - (r.round - 1) * 0.05);
+/** Hoe ver het voorwerp is opgezwollen (0 tot 1). Hangt alleen af van de verstreken tijd en verklapt het echte moment dus niet. */
+export const druk = (r: Room, now: number) => Math.min(1, Math.max(0, (now - r.roundAt) / (MAX_RONDE_MS * tempo(r))));
 
 function giveTo(r: Room, p: Player, now: number) {
   r.holderId = p.id;

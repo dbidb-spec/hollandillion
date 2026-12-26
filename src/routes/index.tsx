@@ -62,7 +62,7 @@ function Start() {
                 <span className="block font-krul text-3xl leading-tight lg:text-4xl">{THEMA[t].naam}</span>
                 <span className="mt-2 block text-sm font-medium md:text-base">{THEMA[t].pitch}</span>
               </span>
-              <span className="figuur block w-24 shrink-0 md:mx-auto md:w-full md:max-w-60"><Mascotte className="block max-h-[46vh] w-full" /></span>
+              <span className="figuur block w-24 shrink-0 md:mx-auto md:w-full md:max-w-60"><span className="block" style={{ viewTransitionName: `mascotte-${t}` }}><Mascotte className="deint block max-h-[46vh] w-full" /></span></span>
             </Link>
           );
         })}
