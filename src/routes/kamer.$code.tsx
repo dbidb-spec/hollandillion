@@ -1,0 +1,263 @@
+import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { MAX_ANSWER_LENGTH, MAX_NAME_LENGTH, normalizeCode, normalizeName } from "@/game/constants";
+import { playerKey, saveName, useStoredName } from "@/game-client/identity";
+import { foutTekst } from "@/game-client/teksten";
+import { joinRoom, roomAction, roomState, sendAnswer } from "@/lib/party.functions";
+
+export const Route = createFileRoute("/kamer/$code")({
+  head: ({ params }) => ({ meta: [{ title: `Kamer ${params.code} · Ketelkoorts` }] }),
+  component: Kamer,
+});
+
+type Action = "start" | "bot" | "kick" | "again" | "leave";
+
+function Kamer() {
+  const params = Route.useParams();
+  const code = normalizeCode(params.code);
+  const navigate = useNavigate();
+  const storedName = useStoredName();
+  const getState = useServerFn(roomState);
+  const doAction = useServerFn(roomAction);
+  const doAnswer = useServerFn(sendAnswer);
+  const doJoin = useServerFn(joinRoom);
+
+  const [hydrated, setHydrated] = useState(false);
+  const [name, setName] = useState("");
+  const [text, setText] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => setHydrated(true), []);
+  useEffect(() => {
+    if (storedName) setName(storedName);
+  }, [storedName]);
+
+  const q = useQuery({
+    queryKey: ["party", "room", code],
+    queryFn: () => getState({ data: { key: playerKey(), code: code! } }),
+    enabled: hydrated && code !== null,
+    refetchInterval: 700,
+    // Ook pollen in een tabblad op de achtergrond, anders val je uit de kamer.
+    refetchIntervalInBackground: true,
+    retry: false,
+  });
+  const room = q.data?.ok ? q.data : null;
+  const myTurn = !!room && room.phase === "playing" && room.meId !== null && room.holderId === room.meId;
+
+  useEffect(() => {
+    setText("");
+    setError(null);
+    if (myTurn) inputRef.current?.focus();
+  }, [myTurn, room?.round]);
+
+  async function run(fn: () => Promise<{ ok: true } | { ok: false; error: string }>) {
+    setSending(true);
+    setError(null);
+    try {
+      const res = await fn();
+      if (!res.ok) setError(foutTekst(res.error));
+      await q.refetch();
+      return res.ok;
+    } catch {
+      setError(foutTekst("network"));
+      return false;
+    } finally {
+      setSending(false);
+    }
+  }
+  const act = (action: Action, target?: string) =>
+    run(() => doAction({ data: { key: playerKey(), code: code!, action, target } }));
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (!text.trim() || sending) return;
+    if (!(await run(() => doAnswer({ data: { key: playerKey(), code: code!, text } })))) {
+      inputRef.current?.focus();
+      inputRef.current?.select();
+    }
+  }
+  function submitJoin(e: FormEvent) {
+    e.preventDefault();
+    const clean = normalizeName(name);
+    if (!clean) return setError(foutTekst("name"));
+    saveName(clean);
+    void run(() => doJoin({ data: { key: playerKey(), name: clean, code: code! } }));
+  }
+  async function leave() {
+    if (room?.meId) await act("leave");
+    await navigate({ to: "/" });
+  }
+
+  const wrap = "mx-auto flex min-h-screen w-full max-w-3xl flex-col gap-4 px-4 py-8";
+  if (code === null || (q.data && !q.data.ok))
+    return (
+      <main className={wrap}>
+        <p role="alert">{foutTekst(code === null ? "code" : "notfound")}</p>
+        <Link to="/" className="underline">Terug naar de lobby</Link>
+      </main>
+    );
+  if (!room) return <main className={wrap}><p>{q.isError ? foutTekst("network") : "Kamer laden…"}</p></main>;
+
+  const alert = error && (
+    <p role="alert" className="rounded-md border border-destructive px-3 py-2 text-sm text-destructive">{error}</p>
+  );
+  const nameOf = (id: string | null) => room.players.find((p) => p.id === id)?.name ?? "";
+  const me = room.players.find((p) => p.id === room.meId);
+  const isHost = room.meId === room.hostId && !room.queue;
+  const seats = room.players.filter((p) => !p.spectator);
+  const watchers = room.players.length - seats.length;
+
+  return (
+    <main className={wrap}>
+      <header className="flex items-center justify-between gap-2">
+        <div>
+          <h1 className="text-2xl font-bold">Kamer <span className="font-mono">{room.code}</span></h1>
+          <p className="text-sm text-muted-foreground">
+            {room.queue ? (room.rated ? "gewaardeerd" : "snel spelen") : room.isPrivate ? "privé" : "openbaar"}
+            {watchers > 0 && ` · ${watchers} ${watchers === 1 ? "kijker" : "kijkers"}`}
+          </p>
+        </div>
+        <Button variant="outline" size="sm" onClick={leave}>Verlaten</Button>
+      </header>
+      {q.isError && <p role="alert" className="text-sm text-destructive">Verbinding weg. We proberen het opnieuw…</p>}
+
+      {!room.meId && (
+        <form onSubmit={submitJoin} className="space-y-2 rounded-lg border p-4">
+          <label htmlFor="naam" className="font-semibold">Doe mee: jouw naam</label>
+          <div className="flex gap-2">
+            <Input id="naam" value={name} maxLength={MAX_NAME_LENGTH} onChange={(e) => setName(e.target.value)} />
+            <Button type="submit" disabled={sending}>{room.phase === "lobby" ? "Meedoen" : "Kijken"}</Button>
+          </div>
+        </form>
+      )}
+
+      {room.phase === "lobby" && (
+        <section className="space-y-3 rounded-lg border p-4">
+          <p>
+            {room.queue
+              ? room.startsIn !== null ? `Het spel begint over ${room.startsIn}…` : "Wachten op andere spelers…"
+              : isHost ? "Deel de kamercode met je vrienden, of voeg bots toe." : "Wachten tot de host begint…"}
+          </p>
+          {!room.queue && <DeelLink />}
+          {isHost && (
+            <div className="flex flex-wrap gap-2">
+              <Button disabled={sending || seats.length < 2} onClick={() => act("start")}>Start het spel</Button>
+              <Button variant="outline" disabled={sending || seats.length >= room.maxPlayers} onClick={() => act("bot")}>+ Bot toevoegen</Button>
+            </div>
+          )}
+        </section>
+      )}
+
+      {(room.phase === "playing" || room.phase === "pause") && (
+        <section className={`space-y-3 rounded-lg border-2 p-4 text-center ${myTurn ? "border-primary" : ""}`}>
+          <p className="text-sm text-muted-foreground">Ronde {room.round}</p>
+          <h2 className="text-2xl font-bold">{room.question}</h2>
+          <p className="text-5xl" aria-hidden>
+            <span className={room.phase === "playing" ? "pruttel" : ""}>{room.phase === "playing" ? "🫖" : "💨"}</span>
+          </p>
+          <p aria-live="polite" className="font-semibold">
+            {room.phase === "pause" ? room.message : myTurn ? "Jij hebt de ketel!" : `${nameOf(room.holderId)} heeft de ketel`}
+          </p>
+          {room.phase === "pause" ? (
+            room.missed.length > 0 && <p className="text-sm text-muted-foreground">Dit kon ook nog: {room.missed.join(", ")}</p>
+          ) : (
+            <p className="min-h-5 text-sm text-muted-foreground">{room.message}</p>
+          )}
+          {me && !me.spectator && me.lives > 0 && (
+            <form onSubmit={submit} className="flex gap-2">
+              <Input
+                ref={inputRef} aria-label="Jouw antwoord" value={text} maxLength={MAX_ANSWER_LENGTH} disabled={!myTurn}
+                autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="send"
+                placeholder={myTurn ? "Typ je antwoord…" : "Wacht op je beurt"} onChange={(e) => setText(e.target.value)}
+              />
+              <Button type="submit" disabled={!myTurn || sending}>Geef door</Button>
+            </form>
+          )}
+        </section>
+      )}
+
+      {room.phase === "finished" && (
+        <section className="space-y-3 rounded-lg border p-4">
+          <h2 className="text-2xl font-bold">
+            {room.winnerId === null ? "Geen winnaar" : room.winnerId === room.meId ? "🏆 Jij wint!" : `🏆 ${nameOf(room.winnerId)} wint!`}
+          </h2>
+          <ol className="list-decimal pl-6">
+            {room.ranking.map((id) => {
+              const p = room.players.find((x) => x.id === id);
+              return (
+                <li key={id}>
+                  {p?.name}
+                  {p && p.delta !== null && ` · rating ${p.rating} (${p.delta >= 0 ? "+" : ""}${p.delta})`}
+                </li>
+              );
+            })}
+          </ol>
+          {isHost ? <Button disabled={sending} onClick={() => act("again")}>Nog een keer</Button>
+            : room.queue ? <Button onClick={leave}>Nieuwe pot zoeken</Button>
+            : <p className="text-sm text-muted-foreground">Wachten op de host voor een nieuwe pot…</p>}
+        </section>
+      )}
+
+      {alert}
+
+      <section className="rounded-lg border p-4">
+        <h2 className="mb-2 font-semibold">Spelers ({seats.length}/{room.maxPlayers})</h2>
+        <ul className="divide-y" data-testid="spelers">
+          {seats.map((p) => (
+            <li key={p.id} className={`flex items-center justify-between gap-2 py-2 ${p.left || p.lives <= 0 ? "opacity-50" : ""}`}>
+              <span className="min-w-0 truncate">
+                {p.id === room.holderId && room.phase === "playing" && "🫖 "}
+                <b>{p.name}</b>{p.id === room.meId && " (jij)"}{p.id === room.hostId && !room.queue && " · host"}{p.left && " · weg"}
+              </span>
+              {room.phase === "lobby" ? (
+                isHost && p.id !== room.meId && <Button size="sm" variant="outline" onClick={() => act("kick", p.id)}>Verwijderen</Button>
+              ) : (
+                <span className="shrink-0 text-sm">
+                  <span aria-label={`${p.lives} harten`}>{p.lives > 0 ? "❤️".repeat(p.lives) : "💀"}</span>{" "}
+                  <span className="text-muted-foreground" title="punten voor een extra hart">{p.points}/{room.pointsPerLife}</span>
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {room.used.length > 0 && room.phase !== "finished" && (
+        <section className="rounded-lg border p-4">
+          <h2 className="mb-2 font-semibold">Al genoemd</h2>
+          <ul className="flex flex-wrap gap-2 text-sm">
+            {room.used.map((u) => <li key={u.label} className="rounded bg-secondary px-2 py-1">{u.label} +{u.points}</li>)}
+          </ul>
+        </section>
+      )}
+    </main>
+  );
+}
+
+function DeelLink() {
+  const [klaar, setKlaar] = useState(false);
+  const link = window.location.href;
+  if (["localhost", "127.0.0.1"].includes(window.location.hostname))
+    return (
+      <p className="text-sm text-muted-foreground">
+        Dit adres werkt alleen op deze computer. Open het spel via het internet- of wifi-adres om een link te delen.
+      </p>
+    );
+  return (
+    <div className="flex gap-2">
+      <Input readOnly aria-label="Link naar deze kamer" value={link} onFocus={(e) => e.target.select()} />
+      <Button
+        variant="outline"
+        onClick={() => navigator.clipboard?.writeText(link).then(() => setKlaar(true), () => {})}
+      >
+        {klaar ? "Gekopieerd!" : "Kopieer"}
+      </Button>
+    </div>
+  );
+}

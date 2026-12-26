@@ -1,0 +1,21 @@
+@import "tailwindcss" source("./");
+
+/* Pas hier de kleuren aan. */
+@theme {
+  --color-background: #ffffff;
+  --color-foreground: #1c1917;
+  --color-primary: #b45309;
+  --color-primary-foreground: #ffffff;
+  --color-secondary: #f5f0e8;
+  --color-secondary-foreground: #1c1917;
+  --color-muted-foreground: #6b625a;
+  --color-destructive: #b91c1c;
+  --color-border: #ddd6cc;
+}
+@layer base {
+  * { border-color: var(--color-border); }
+  body { background: var(--color-background); color: var(--color-foreground); }
+}
+@keyframes pruttel { 50% { transform: rotate(4deg) translateY(-2px); } }
+.pruttel { display: inline-block; animation: pruttel 0.35s infinite; }
+@media (prefers-reduced-motion: reduce) { .pruttel { animation: none; } }
